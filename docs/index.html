@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LETHE — pseudonimização e risco de reidentificação</title>
+<meta name="claude:search" content="Ferramenta LETHE: carrega um CSV, deteta NIF, IBAN, email e telefone, mede k-anonimato e l-diversity, pseudonimiza colunas com HMAC e descarrega um relatório HTML. Página clara, em tons creme, com cartões por passo. Corre inteiramente no browser, sem servidor.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="pagina">
+
+  <header class="topo">
+    <h1>LETHE</h1>
+    <p class="subtitulo">Deteção de dados pessoais, pseudonimização por HMAC e medição de k-anonimato / l-diversity — tudo dentro deste separador do browser.</p>
+  </header>
+
+  <div class="aviso">
+    <p><strong>Pseudonimizar não é anonimizar.</strong> Os dados continuam, em princípio, a ser dados pessoais para efeitos do RGPD mesmo depois de troca-los por pseudónimos.</p>
+    <p><strong>k-anonimato e l-diversity medem risco, não o provam resolvido.</strong> Um k alto sozinho pode esconder um ataque de homogeneidade — por isso esta página calcula sempre os dois. Nada aqui substitui aconselhamento jurídico.</p>
+    <p>Nenhum ficheiro sai desta página: tudo é lido, calculado e descarregado localmente, no teu browser.</p>
+  </div>
+
+  <section class="cartao" id="secao-upload">
+    <h2><span class="passo">1</span> Carregar o CSV</h2>
+    <div id="dropzone" tabindex="0" role="button" aria-label="Carregar ficheiro CSV">
+      <p><strong>Arrasta um ficheiro .csv para aqui</strong><br>ou clica para escolher</p>
+    </div>
+    <input type="file" id="file-input" accept=".csv,text/csv" style="display:none">
+    <p id="upload-status" class="mensagem"></p>
+  </section>
+
+  <section class="cartao" id="secao-scan">
+    <h2><span class="passo">2</span> Deteção de dados pessoais</h2>
+    <table>
+      <thead><tr><th>Coluna</th><th>Tipo sugerido</th><th>Confiança</th><th>Amostra válida</th></tr></thead>
+      <tbody id="scan-table-body"></tbody>
+    </table>
+  </section>
+
+  <section class="cartao" id="secao-risco">
+    <h2><span class="passo">3</span> Risco de reidentificação</h2>
+    <p style="margin-top:0;color:var(--texto-suave);font-size:.92rem">Escolhe as colunas que, combinadas, podiam identificar alguém (quase-identificadores) e, se quiseres, um atributo sensível.</p>
+    <div class="qi-lista" id="qi-lista"></div>
+    <div class="linha-campo">
+      <label for="sensivel-select">Atributo sensível (opcional):</label>
+      <select id="sensivel-select"></select>
+    </div>
+    <button id="btn-calcular-risco">Calcular risco</button>
+    <p class="mensagem erro" id="risco-erro"></p>
+    <pre class="resultado" id="risco-resultado" style="display:none"></pre>
+  </section>
+
+  <section class="cartao" id="secao-pseudo">
+    <h2><span class="passo">4</span> Pseudonimizar e descarregar</h2>
+    <table>
+      <thead><tr><th>Coluna</th><th>Tipo</th></tr></thead>
+      <tbody id="pseudo-table-body"></tbody>
+    </table>
+    <p style="font-size:.9rem;color:var(--texto-suave);margin-top:1rem">Chave de pseudonimização — fica só na memória desta página, nunca é enviada nem gravada. Usa a <strong>mesma chave</strong> se precisares que o mesmo valor dê sempre o mesmo pseudónimo entre ficheiros; usa uma chave <strong>só para este conjunto de dados</strong> se não precisares de cruzar.</p>
+    <div class="chave-area">
+      <input type="password" id="pseudo-secret-key" placeholder="chave de pseudonimização" autocomplete="off">
+      <button type="button" class="secundario" id="btn-mostrar-chave">Mostrar</button>
+      <button type="button" class="secundario" id="btn-gerar-chave">Gerar chave aleatória</button>
+      <button type="button" class="secundario" id="btn-copiar-chave">Copiar</button>
+    </div>
+    <p class="mensagem" id="chave-mensagem"></p>
+    <button id="btn-pseudonimizar">Pseudonimizar e descarregar CSV</button>
+    <p class="mensagem erro" id="pseudo-erro"></p>
+    <p class="mensagem ok" id="pseudo-ok"></p>
+  </section>
+
+  <section class="cartao" id="secao-relatorio">
+    <h2><span class="passo">5</span> Relatório</h2>
+    <p style="margin-top:0;color:var(--texto-suave);font-size:.92rem">Junta a deteção e o risco (se já o calculaste) num ficheiro HTML para guardar ou partilhar. Nunca inclui valores originais.</p>
+    <button id="btn-gerar-relatorio">Gerar e descarregar relatório HTML</button>
+    <p class="mensagem erro" id="relatorio-erro"></p>
+    <p class="mensagem ok" id="relatorio-ok"></p>
+  </section>
+
+  <footer class="rodape">
+    LETHE — ferramenta de código aberto. Não deteta nomes nem moradas em texto livre; não junta tabelas; não gera pseudónimos com formato válido de propósito.
+  </footer>
+
+</div>
+
+<script src="js/validators.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/crypto.js"></script>
+<script src="js/risk.js"></script>
+<script src="js/report.js"></script>
+<script src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

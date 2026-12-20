@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lethe"
+version = "0.1.0"
+description = "Deteção de dados pessoais em CSV, pseudonimização por HMAC e medição de risco de reidentificação (k-anonimato, l-diversity)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "LETHE contributors" }]
+dependencies = [
+    "pandas>=2.0",
+    "pycanon>=1.3",
+    "typer>=0.12",
+]
+
+[project.scripts]
+lethe = "lethe.cli:app"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lethe"]

@@ -6,7 +6,7 @@ Ferramenta de teste de reidentificação, em português e inglês. Serve para mo
 
 - `docs/ataque.html`: demo LETHE Red Team, só com dados fictícios. UI em `ataque-ui.js`, textos em `textos.js`.
 - `docs/index.html`: ficheiros próprios (CSV e Excel). UI em `lethe-ui.js`, textos em `textos-lethe.js`; o que lá faltar vem de `textos.js`.
-- `src/lethe/`: linha de comandos em Python (scan, pseudonymize, risk, report). Não tem os três ataques.
+- `src/lethe/`: linha de comandos em Python (scan, pseudonymize, risk, report). Não tem os três ataques. Manual em `COMANDOS.md`.
 - `docs/` é a pasta do GitHub Pages: tudo o que lá estiver fica público.
 
 Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isolar, ligar, inferir), `analise.js` (ficheiro qualquer), `sugerir.js` (correção com menor perda), `texto-livre.js` (dados no meio do texto). `xlsx.js` lê Excel sem bibliotecas, mas usa o DOMParser do browser.

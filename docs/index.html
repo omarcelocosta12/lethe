@@ -2,96 +2,133 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LETHE — pseudonimização e risco de reidentificação</title>
-<meta name="description" content="Ferramenta LETHE: carrega um CSV, deteta NIF, IBAN, email e telefone, mede k-anonimato e l-diversity, pseudonimiza colunas com HMAC e descarrega um relatório HTML. Página clara, em tons creme, com cartões por passo. Corre inteiramente no browser, sem servidor.">
+<meta name="color-scheme" content="light">
+<title>LETHE: testa um ficheiro teu</title>
+<meta name="description" content="Testa se um CSV ainda permite identificar pessoas, corrige o risco e guarda o resultado. Tudo corre no browser.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ataque.css">
+<link rel="stylesheet" href="css/lethe.css">
 </head>
 <body>
-<div class="pagina">
+<header class="barra">
+  <a href="index.html" class="marca">LETHE</a>
+  <nav><a href="ataque.html" data-t="ver_demo"></a> <button type="button" id="idioma" class="discreto"></button></nav>
+</header>
 
-  <header class="topo">
-    <h1>LETHE</h1>
-    <p class="subtitulo">Deteção de dados pessoais, pseudonimização por HMAC e medição de k-anonimato / l-diversity — tudo dentro deste separador do browser.</p>
-    <p class="subtitulo"><a href="ataque.html">Ver a demo LETHE Red Team: atacar um ficheiro sem nomes</a></p>
-  </header>
+<main>
+  <section class="abertura">
+    <div class="abertura-texto">
+      <h1 data-t="titulo">Testa o teu ficheiro antes de o partilhares</h1>
+      <p class="entrada" data-t="entrada"></p>
+    </div>
+    <div class="folha largar" id="largar">
+      <h2 data-t="largar_titulo"></h2>
+      <div class="botoes">
+        <span class="escolher">
+          <input type="file" id="ficheiro" accept=".csv,text/csv">
+          <label for="ficheiro" class="principal" data-t="largar_botao"></label>
+        </span>
+        <button type="button" id="exemplo" class="secundario" data-t="exemplo"></button>
+      </div>
+      <p id="estado-ficheiro" class="estado" role="status"></p>
+      <p class="nota" data-t="largar_nota"></p>
+    </div>
+  </section>
 
-  <div class="aviso">
-    <p><strong>Pseudonimizar não é anonimizar.</strong> Os dados continuam, em princípio, a ser dados pessoais para efeitos do RGPD mesmo depois de trocá-los por pseudónimos.</p>
-    <p><strong>k-anonimato e l-diversity medem risco, não o provam resolvido.</strong> Um k alto sozinho pode esconder um ataque de homogeneidade — por isso esta página calcula sempre os dois. Nada aqui substitui aconselhamento jurídico.</p>
-    <p>Nenhum ficheiro sai desta página: tudo é lido, calculado e descarregado localmente, no teu browser.</p>
+  <noscript><p class="nota">Esta página precisa de JavaScript. Nada é enviado para fora do teu browser.</p></noscript>
+
+  <div id="preparar" hidden>
+    <section class="corrigir">
+      <h2 data-t="preparar_titulo"></h2>
+      <p class="entrada" data-t="preparar_entrada"></p>
+      <table id="colunas" class="colunas"></table>
+
+      <h3 data-t="lista_titulo"></h3>
+      <p class="explica" data-t="lista_entrada"></p>
+      <p class="marcar"><input type="checkbox" id="legitimo"> <label for="legitimo" data-t="legitimo"></label></p>
+      <p class="ficheiro-lista"><label for="lista" data-t="lista_botao"></label> <input type="file" id="lista" accept=".csv,text/csv" disabled></p>
+      <p id="estado-lista" class="estado" role="status"></p>
+      <fieldset id="mapa" hidden></fieldset>
+
+      <button type="button" id="atacar" class="principal" data-t="atacar"></button>
+      <p id="preparar-aviso" class="estado erro" role="alert"></p>
+    </section>
   </div>
 
-  <section class="cartao" id="secao-upload">
-    <h2><span class="passo">1</span> Carregar o CSV</h2>
-    <div id="dropzone" tabindex="0" role="button" aria-label="Carregar ficheiro CSV">
-      <p><strong>Arrasta um ficheiro .csv para aqui</strong><br>ou clica para escolher</p>
-    </div>
-    <input type="file" id="file-input" accept=".csv,text/csv" hidden>
-    <p id="upload-status" class="mensagem"></p>
-  </section>
+  <div id="resultados" hidden>
+    <p id="anuncio" class="so-leitor" role="status"></p>
+    <p id="diretos" class="diretos"></p>
+    <section class="ataque" id="isolar"></section>
+    <section class="ataque" id="ligar"></section>
+    <section class="ataque" id="inferir"></section>
 
-  <section class="cartao" id="secao-scan">
-    <h2><span class="passo">2</span> Deteção de dados pessoais</h2>
-    <table>
-      <thead><tr><th>Coluna</th><th>Tipo sugerido</th><th>Confiança</th><th>Amostra válida</th></tr></thead>
-      <tbody id="scan-table-body"></tbody>
-    </table>
-  </section>
+    <section class="corrigir" id="corrigir">
+      <h2 data-t="corrigir_titulo"></h2>
+      <p class="entrada" data-t="corrigir_entrada"></p>
+      <div class="bancada">
+        <div class="controlos">
+          <div id="niveis" class="controlos"></div>
+          <label for="c-minimo" data-t="minimo"></label>
+          <div class="deslizar">
+            <input type="range" id="c-minimo" min="1" max="20" step="1" value="1">
+            <output id="v-minimo" for="c-minimo"></output>
+          </div>
+          <div class="botoes"><button type="button" id="repor" class="secundario" data-t="repor"></button></div>
+        </div>
+        <div class="efeitos">
+          <table id="comparacao"></table>
+          <table id="utilidade"></table>
+        </div>
+      </div>
+    </section>
 
-  <section class="cartao" id="secao-risco">
-    <h2><span class="passo">3</span> Risco de reidentificação</h2>
-    <p class="ajuda">Escolhe as colunas que, combinadas, podiam identificar alguém (quase-identificadores) e, se quiseres, um atributo sensível.</p>
-    <div class="qi-lista" id="qi-lista"></div>
-    <div class="linha-campo">
-      <label for="sensivel-select">Atributo sensível (opcional):</label>
-      <select id="sensivel-select"></select>
-    </div>
-    <button id="btn-calcular-risco">Calcular risco</button>
-    <p class="mensagem erro" id="risco-erro"></p>
-    <pre class="resultado" id="risco-resultado"></pre>
-  </section>
+    <section class="guardar">
+      <h2 data-t="guardar_titulo"></h2>
+      <p class="entrada" data-t="guardar_entrada"></p>
+      <div id="chave-area" hidden>
+        <label for="chave" data-t="chave"></label>
+        <div class="chave-linha">
+          <input type="password" id="chave" autocomplete="off" spellcheck="false">
+          <button type="button" id="chave-mostrar" class="secundario"></button>
+          <button type="button" id="chave-gerar" class="secundario" data-t="chave_gerar"></button>
+          <button type="button" id="chave-copiar" class="secundario" data-t="chave_copiar"></button>
+        </div>
+        <p class="nota" data-t="chave_nota"></p>
+      </div>
+      <div class="botoes">
+        <button type="button" id="guardar-csv" class="principal" data-t="guardar_csv"></button>
+        <button type="button" id="guardar-relatorio" class="secundario" data-t="guardar_relatorio"></button>
+      </div>
+      <p id="guardar-aviso" class="estado" role="status"></p>
+    </section>
 
-  <section class="cartao" id="secao-pseudo">
-    <h2><span class="passo">4</span> Pseudonimizar e descarregar</h2>
-    <table>
-      <thead><tr><th>Coluna</th><th>Tipo</th></tr></thead>
-      <tbody id="pseudo-table-body"></tbody>
-    </table>
-    <p class="ajuda ajuda-chave">Chave de pseudonimização — fica só na memória desta página, nunca é enviada nem gravada. Usa a <strong>mesma chave</strong> se precisares que o mesmo valor dê sempre o mesmo pseudónimo entre ficheiros; usa uma chave <strong>só para este conjunto de dados</strong> se não precisares de cruzar.</p>
-    <div class="chave-area">
-      <input type="password" id="pseudo-secret-key" placeholder="chave de pseudonimização" autocomplete="off">
-      <button type="button" class="secundario" id="btn-mostrar-chave">Mostrar</button>
-      <button type="button" class="secundario" id="btn-gerar-chave">Gerar chave aleatória</button>
-      <button type="button" class="secundario" id="btn-copiar-chave">Copiar</button>
-    </div>
-    <p class="mensagem" id="chave-mensagem"></p>
-    <button id="btn-pseudonimizar">Pseudonimizar e descarregar CSV</button>
-    <p class="mensagem erro" id="pseudo-erro"></p>
-    <p class="mensagem ok" id="pseudo-ok"></p>
-  </section>
+    <section class="limites">
+      <h2 data-t="limites_titulo"></h2>
+      <ul id="limites"></ul>
+      <p class="fonte"><span data-t="fonte"></span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao"></a></p>
+    </section>
+  </div>
+</main>
 
-  <section class="cartao" id="secao-relatorio">
-    <h2><span class="passo">5</span> Relatório</h2>
-    <p class="ajuda">Junta a deteção e o risco (se já o calculaste) num ficheiro HTML para guardar ou partilhar. Nunca inclui valores originais.</p>
-    <button id="btn-gerar-relatorio">Gerar e descarregar relatório HTML</button>
-    <p class="mensagem erro" id="relatorio-erro"></p>
-    <p class="mensagem ok" id="relatorio-ok"></p>
-  </section>
+<footer class="rodape">
+  <p data-t="rodape"></p>
+  <p><a href="ataque.html" data-t="rodape_demo"></a></p>
+</footer>
 
-  <footer class="rodape">
-    LETHE — ferramenta de código aberto. Não deteta nomes nem moradas em texto livre; não junta tabelas; não gera pseudónimos com formato válido de propósito.
-  </footer>
-
-</div>
-
-<script src="js/validators.js"></script>
 <script src="js/csv.js"></script>
+<script src="js/validators.js"></script>
 <script src="js/crypto.js"></script>
-<script src="js/risk.js"></script>
-<script src="js/report.js"></script>
-<script src="js/app.js"></script>
+<script src="js/generalizar.js"></script>
+<script src="js/ataques.js"></script>
+<script src="js/analise.js"></script>
+<script src="js/dom.js"></script>
+<script src="js/descarregar.js"></script>
+<script src="exemplo/dados.js"></script>
+<script src="js/textos.js"></script>
+<script src="js/textos-lethe.js"></script>
+<script src="js/relatorio.js"></script>
+<script src="js/lethe-ui.js"></script>
 </body>
 </html>

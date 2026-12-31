@@ -1,53 +1,268 @@
-"""Testes da página principal do LETHE num browser real."""
+"""Testes da página principal do LETHE (ficheiros próprios) num browser real."""
 
+import csv
+import io
 import re
+
+import pytest
 
 from tests.test_pagina import DOCS, browser, endereco  # noqa: F401
 
+PESSOAS = [("Ana Silva", "100000002", "1984-03-07", "4700-123", "F", "asma"),
+           ("Rui Costa", "100000371", "1984-09-01", "4700-200", "M", "gripe"),
+           ("Eva Dias", "100000746", "1984-11-20", "4700-310", "F", "gripe"),
+           ("Zé Reis", "100001114", "1984-01-15", "4700-400", "M", "asma")]
+CSV = "nome;nif;nascimento;postal;sexo;diagnostico\n" + "".join(";".join(p) + "\n" for p in PESSOAS)
+LISTA = "pessoa;data;cp;genero\n" + "".join(f"{p[0]};{p[2]};{p[3]};{p[4]}\n" for p in PESSOAS[:2])
+VEREDITOS = ["#isolar .veredito", "#ligar .veredito", "#inferir .veredito"]
 
-def abrir(browser, endereco, csv):  # noqa: F811
-    pag = browser.new_page()
+
+def ficheiro(nome, texto):
+    return {"name": nome, "mimeType": "text/csv", "buffer": texto.encode()}
+
+
+@pytest.fixture
+def pagina(browser, endereco):  # noqa: F811
+    pag = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
     pag.set_default_timeout(3000)
-    pag.goto(endereco.replace("ataque.html", "index.html"))
-    pag.set_input_files("#file-input", {"name": "f.csv", "mimeType": "text/csv", "buffer": csv.encode()})
-    return pag
-
-
-def test_colunas_com_simbolos_parecidos_nao_se_confundem(browser, endereco):  # noqa: F811
-    pag = abrir(browser, endereco, "n.º;n_º;grupo\n1;x;a\n2;x;a\n")
-    pag.locator("#qi-lista input").nth(1).check()
-    pag.click("#btn-calcular-risco")
-    assert "k-anonimato = 2" in pag.inner_text("#risco-resultado")
+    erros = []
+    pag.on("console", lambda m: erros.append(m.text) if m.type in ("error", "warning") else None)
+    pag.on("pageerror", lambda e: erros.append(str(e)))
+    pag.goto(endereco.replace("ataque.html", "index.html"), wait_until="networkidle")
+    pag.wait_for_selector("#resultados", state="visible")
+    yield pag
+    assert erros == []
     pag.close()
 
 
-def test_cabecalhos_repetidos_dao_mensagem_clara(browser, endereco):  # noqa: F811
-    pag = abrir(browser, endereco, "nif;nif\n1;2\n")
-    assert "mesmo nome" in pag.inner_text("#upload-status")
-    pag.close()
+def carregar(pag, texto=CSV):
+    antes = pag.inner_text("#estado-ficheiro")
+    pag.set_input_files("#ficheiro", ficheiro("clientes.csv", texto))
+    pag.wait_for_function("a => document.getElementById('estado-ficheiro').innerText !== a", arg=antes)
 
 
-def test_pagina_so_tem_os_scripts_do_projeto():
-    html = (DOCS / "index.html").read_text(encoding="utf-8")
-    assert re.findall(r"<script(?![^>]*\bsrc=)", html) == []
+def ler_descarga(descarga):
+    texto = open(descarga.path(), encoding="utf-8-sig").read()
+    return list(csv.DictReader(io.StringIO(texto), delimiter=";"))
 
 
-def test_o_browser_bloqueia_qualquer_envio(browser, endereco):  # noqa: F811
+def test_abre_com_o_exemplo_a_funcionar(pagina):
+    assert pagina.is_visible("#largar") and pagina.is_visible("#colunas")
+    assert "fictício" in pagina.inner_text("#estado-ficheiro")
+    assert not pagina.is_visible("#exemplo")
+    assert [pagina.inner_text(s) for s in VEREDITOS] == ["Ataque conseguido"] * 3
+    assert [pagina.inner_text(f"{s} .valor") for s in ("#isolar", "#ligar", "#inferir")] == ["494", "199", "6"]
+
+
+def test_colunas_sugeridas_e_percurso_completo(pagina):
+    carregar(pagina)
+    papeis = pagina.eval_on_selector_all("#colunas .papel", "ls => ls.map(l => l.value)")
+    assert papeis == ["direto", "direto", "qi", "qi", "qi", "sensivel"]
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .valor") == "4"
+    assert pagina.inner_text("#ligar .veredito") == "Não testado"
+
+    pagina.select_option("#nivel-2", "ano")
+    pagina.select_option("#nivel-3", "4")
+    pagina.select_option("#nivel-4", "removida")
+    assert pagina.inner_text("#isolar .valor") == "0"
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert d.value.suggested_filename == "clientes_corrigido.csv"
+    linhas = ler_descarga(d.value)
+    assert linhas[0] == {"nascimento": "1984", "postal": "4700", "diagnostico": "asma"}
+    assert len(linhas) == 4
+
+
+def test_lista_com_nomes_so_da_contagens(pagina):
+    carregar(pagina)
+    assert pagina.is_disabled("#lista")
+    pagina.check("#legitimo")
+    pagina.set_input_files("#lista", ficheiro("lista.csv", LISTA))
+    for i, c in ((2, "data"), (3, "cp"), (4, "genero")):
+        pagina.select_option(f"#mapa-{i}", c)
+    pagina.click("#atacar")
+    assert pagina.inner_text("#ligar .valor") == "2"
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    relatorio = open(d.value.path(), encoding="utf-8").read()
+    for texto in (pagina.content(), relatorio):
+        for p in PESSOAS:
+            assert p[0] not in texto and p[1] not in texto and p[2] not in texto
+    assert "02/2026" in relatorio and re.search(r"[0-9a-f]{64}", relatorio)
+    assert "Não certifica" in relatorio
+
+
+def test_pseudonimizar_exige_chave_e_e_estavel(pagina):
+    carregar(pagina)
+    pagina.select_option("#tratamento-1", "pseudonimizar")
+    pagina.click("#atacar")
+    pagina.click("#guardar-csv")
+    assert "chave" in pagina.inner_text("#guardar-aviso").lower()
+    pagina.fill("#chave", "segredo-de-teste")
+    saidas = []
+    for _ in range(2):
+        with pagina.expect_download() as d:
+            pagina.click("#guardar-csv")
+        saidas.append(ler_descarga(d.value))
+    assert saidas[0] == saidas[1]
+    assert re.fullmatch(r"NIF_[0-9a-f]{16}", saidas[0][0]["nif"])
+    assert "nome" not in saidas[0][0]
+
+
+def test_colunas_com_simbolos_parecidos_nao_se_confundem(pagina):
+    carregar(pagina, "n.º;n_º\n1;x\n2;x\n")
+    pagina.select_option("#papel-0", "retirar")
+    pagina.select_option("#papel-1", "qi")
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .veredito") == "Resistiu a este ataque"
+
+
+def test_cabecalhos_repetidos_dao_mensagem_clara(pagina):
+    carregar(pagina, "nif;nif\n1;2\n")
+    assert "mesmo nome" in pagina.inner_text("#estado-ficheiro")
+    assert not pagina.is_visible("#preparar")
+
+
+def test_ficheiro_novo_nao_deixa_resultados_do_anterior(pagina):
+    carregar(pagina)
+    pagina.click("#atacar")
+    carregar(pagina, "sexo\nF\nF\n")
+    assert not pagina.is_visible("#resultados")
+    carregar(pagina, "")
+    assert not pagina.is_visible("#preparar")
+
+
+def test_sem_colunas_que_identifiquem_diz_o_que_fazer(pagina):
+    carregar(pagina, "obs\na\nb\n")
+    pagina.click("#atacar")
+    assert "Ajuda a identificar" in pagina.inner_text("#preparar-aviso")
+    assert not pagina.is_visible("#resultados")
+
+
+def test_html_no_ficheiro_nao_executa(pagina):
+    carregar(pagina, "<img src=x onerror=alert(1)>;sexo\n<b>a</b>;F\n<b>c</b>;F\n")
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    assert "<img src=x" not in open(d.value.path(), encoding="utf-8").read()
+    assert pagina.locator("main img").count() == 0
+
+
+def test_formulas_saem_neutralizadas(pagina):
+    carregar(pagina, "sexo;obs\nF;=1+1\nF;-5\n")
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert [l["obs"] for l in ler_descarga(d.value)] == ["'=1+1", "-5"]
+
+
+def test_idioma_mantem_escolhas_e_traduz_tudo(pagina):
+    carregar(pagina)
+    pagina.select_option("#papel-5", "outro")
+    pagina.click("#atacar")
+    pagina.select_option("#nivel-2", "ano")
+    pagina.click("#idioma")
+    assert pagina.input_value("#papel-5") == "outro" and pagina.input_value("#nivel-2") == "ano"
+    texto = pagina.inner_text("body")
+    assert "undefined" not in texto and "Ataque" not in texto
+    assert pagina.evaluate("""() => { const c = l => JSON.stringify(Object.keys(LetheTextosPagina[l]).sort());
+      return c('pt') === c('en') && Object.values(LetheTextosPagina).every(o => Object.values(o).every(v => v !== undefined)); }""")
+
+
+@pytest.mark.parametrize("largura", [360, 768, 1280])
+def test_cabe_no_ecra(pagina, largura):
+    pagina.set_viewport_size({"width": largura, "height": 800})
+    for _ in range(2):
+        assert pagina.evaluate("document.documentElement.scrollWidth") <= largura
+        pagina.click("#idioma")
+
+
+def test_so_com_teclado(pagina):
+    def ate(id_):
+        for _ in range(60):
+            pagina.keyboard.press("Tab")
+            if pagina.evaluate("document.activeElement.id") == id_:
+                return
+        pytest.fail(id_)
+
+    ate("ficheiro")
+    ate("atacar")
+    pagina.keyboard.press("Enter")
+    ate("guardar-csv")
+
+
+def test_o_browser_bloqueia_qualquer_envio(pagina):
+    pedidos = []
+    pagina.on("request", lambda r: pedidos.append(r.url))
+    carregar(pagina)
+    pagina.click("#atacar")
+    with pagina.expect_download():
+        pagina.click("#guardar-relatorio")
+    assert [p for p in pedidos if not p.startswith("blob:")] == []
+    csp = pagina.get_attribute("meta[http-equiv='Content-Security-Policy']", "content")
+    assert "connect-src 'none'" in csp and "unsafe" not in csp
+
+
+def test_paginas_so_tem_os_scripts_do_projeto():
+    for p in ("index.html", "ataque.html"):
+        assert re.findall(r"<script(?![^>]*\bsrc=)", (DOCS / p).read_text(encoding="utf-8")) == []
+
+
+def test_o_idioma_passa_de_uma_pagina_para_a_outra(pagina):
+    pagina.click("#idioma")
+    pagina.click(".rodape a")
+    assert pagina.inner_text("h1").startswith("We removed")
+    pagina.click(".rodape a")
+    assert pagina.inner_text("h1").startswith("Test your file")
+
+
+def test_voltar_ao_exemplo(pagina):
+    carregar(pagina)
+    pagina.click("#exemplo")
+    pagina.wait_for_function("document.querySelector('#isolar .valor')?.innerText === '494'")
+
+
+def test_o_que_nao_foi_testado_nao_aparece_como_zero(pagina):
+    carregar(pagina)
+    pagina.click("#atacar")
+    linha = pagina.eval_on_selector("#comparacao tbody tr:nth-child(3)", "l => [...l.cells].map(c => c.textContent)")
+    assert linha[1:] == ["–", "–", "Não testado"]
+
+
+def test_ficheiro_carregado_a_pressa_ganha_ao_exemplo(browser, endereco):  # noqa: F811
     pag = browser.new_page()
-    pag.set_default_timeout(3000)
-    avisos = []
-    pag.on("console", lambda m: avisos.append(m.text) if m.type == "error" else None)
+    # Atrasa o exemplo inicial para o ficheiro da pessoa chegar primeiro.
+    pag.add_init_script("""const d = crypto.subtle.digest.bind(crypto.subtle); let n = 0;
+      crypto.subtle.digest = async (...a) => { if (n++ === 0) await new Promise(r => setTimeout(r, 600)); return d(...a); };""")
     pag.goto(endereco.replace("ataque.html", "index.html"))
-    pag.set_input_files("#file-input", str(DOCS.parent / "tests/fixtures/exemplo.csv"))
-    pag.locator("#qi-lista input").nth(3).check()
-    pag.click("#btn-calcular-risco")
-    pag.click("#btn-gerar-chave")
-    with pag.expect_download() as csv:
-        pag.click("#btn-pseudonimizar")
-    assert csv.value.suggested_filename == "exemplo_pseudonimizado.csv"
-    with pag.expect_download():
-        pag.click("#btn-gerar-relatorio")
-    assert avisos == []
-    # Mesmo que alguém acrescente código que tente enviar dados, o browser recusa.
-    assert pag.evaluate("fetch('/index.html').then(() => 'enviado', () => 'bloqueado')") == "bloqueado"
+    pag.set_input_files("#ficheiro", ficheiro("clientes.csv", CSV))
+    pag.wait_for_timeout(1000)
+    assert "clientes.csv" in pag.inner_text("#estado-ficheiro")
     pag.close()
+
+
+def test_o_csv_descarregado_esta_como_a_pagina_diz(pagina):
+    """Conta com o pandas, a partir do ficheiro final, o que a página anunciou."""
+    import random
+
+    import pandas as pd
+
+    rng = random.Random(7)
+    linhas = [f"{rng.randint(1950, 1999)}-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d};47{rng.randint(0, 9)}0-{rng.randint(100, 120)};"
+              f"{rng.choice('FM')};{rng.choice(['asma', 'gripe', 'anemia'])}" for _ in range(300)]
+    carregar(pagina, "nascimento;postal;sexo;diagnostico\n" + "\n".join(linhas) + "\n")
+    pagina.click("#atacar")
+    for nasc, postal, minimo in (("ano", "4", 1), ("decada", "4", 1), ("decada", "4", 3), ("decada", "2", 5)):
+        pagina.select_option("#nivel-0", nasc)
+        pagina.select_option("#nivel-1", postal)
+        pagina.fill("#c-minimo", str(minimo))
+        with pagina.expect_download() as d:
+            pagina.click("#guardar-csv")
+        df = pd.DataFrame(ler_descarga(d.value))
+        qi = ["nascimento", "postal", "sexo"]
+        unicos = int((df.groupby(qi).size() == 1).sum())
+        unicos_todas = int((df.groupby(list(df.columns)).size() == 1).sum())
+        tabela = pagina.eval_on_selector_all("#comparacao tbody tr", "ls => ls.map(l => l.cells[2].textContent)")
+        assert tabela[:2] == [str(unicos), str(unicos_todas)]
+        assert df.groupby(qi).size().min() >= minimo

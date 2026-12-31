@@ -29,15 +29,16 @@ Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anon
 | Parte | O que faz |
 |---|---|
 | **LETHE Red Team** ([`docs/ataque.html`](docs/ataque.html)) | Os três ataques e a correção, sobre um exemplo fictício |
-| **LETHE** ([`docs/index.html`](docs/index.html)) | Carregas um CSV teu: deteta dados pessoais, mede o risco, pseudonimiza e gera um relatório |
-| **LETHE no terminal** ([`src/lethe`](src/lethe)) | O mesmo que a página LETHE, para automatizar |
+| **LETHE** ([`docs/index.html`](docs/index.html)) | Os mesmos ataques num CSV teu. Deteta dados pessoais, aplica as correções, pseudonimiza e guarda um CSV corrigido e um relatório para o DPO. Em português e inglês |
+| **LETHE no terminal** ([`src/lethe`](src/lethe)) | Deteta dados pessoais, mede o k-anonimato e a l-diversidade e pseudonimiza, para automatizar |
 
 As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser impedir que os scripts destas páginas enviem dados.
 
 ## Como sei que os cálculos estão certos
 
 - O k-anonimato e a l-diversidade em JavaScript dão os mesmos valores que o [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) em 50 conjuntos de dados aleatórios.
-- A demo é testada num browser real, incluindo que não faz pedidos de rede depois de carregar.
+- As duas páginas são testadas num browser real, incluindo que não fazem pedidos de rede depois de carregar.
+- O CSV descarregado é contado outra vez com o pandas e tem de bater certo com o que a página disse.
 - Os números acima são verificados por um teste: se o código mudar e eles não, o teste falha.
 
 ```bash
@@ -49,7 +50,8 @@ node --test "tests/js/*.test.js"
 ## O que isto não prova
 
 - **Resistir aos três ataques não quer dizer anónimo.** Quer dizer que resistiu a estes ataques, com estas colunas e esta lista.
-- **O Red Team ainda só ataca o exemplo.** Usar ficheiros teus está por fazer.
+- **És tu que dizes o que é cada coluna.** O LETHE sugere, mas uma escolha errada muda o resultado.
+- **Não encontra nomes dentro de texto livre.** Vê tu colunas como as observações.
 - **Não é a primeira ferramenta da área.** O [ARX](https://github.com/arx-deidentifier/arx) é muito mais completo para anonimizar dados a sério. O [Anonymeter](https://github.com/statice/anonymeter) mede os mesmos três riscos em dados sintéticos. O LETHE serve para mostrar o problema depressa e em português.
 
 ## Antes de usares: dois avisos importantes

@@ -8,7 +8,7 @@
 
 ![The attack brings the names back to a fictional hospital file, and the fix covers them again](docs/img/demo-en.gif)
 
-**[Open the LETHE Red Team demo](https://omarcelocosta12.github.io/lethe/ataque.html?lang=en)** | **[Open LETHE](https://omarcelocosta12.github.io/lethe/)** (in Portuguese)
+**[Open the LETHE Red Team demo](https://omarcelocosta12.github.io/lethe/ataque.html?lang=en)** | **[Open LETHE](https://omarcelocosta12.github.io/lethe/?lang=en)**
 
 ## What the demo shows
 
@@ -29,8 +29,8 @@ The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation
 | Part | What it does |
 |---|---|
 | **LETHE Red Team** ([`docs/ataque.html`](docs/ataque.html)) | The three attacks and the fix, on a fictional example. English and Portuguese |
-| **LETHE** ([`docs/index.html`](docs/index.html)) | Load your own CSV: find personal data, measure risk, pseudonymise it with HMAC, and get a report. In Portuguese |
-| **LETHE command line** ([`src/lethe`](src/lethe)) | The same as the LETHE page, for automation. In Portuguese |
+| **LETHE** ([`docs/index.html`](docs/index.html)) | The same attacks on your own CSV. Finds personal data, applies the fixes, pseudonymises with HMAC, and saves a fixed CSV and a report for a data protection officer. English and Portuguese |
+| **LETHE command line** ([`src/lethe`](src/lethe)) | Finds personal data, measures k-anonymity and l-diversity, and pseudonymises, for automation. In Portuguese |
 
 The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block scripts on these pages from sending data.
 
@@ -49,7 +49,8 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 ## How I know the numbers are right
 
 - k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
-- The demo is tested in a real browser, including that it makes no network requests once loaded.
+- Both pages are tested in a real browser, including that they make no network requests once loaded.
+- The CSV you download is counted again with pandas and has to match what the page said.
 - A test checks the figures above: if the code changes and they do not, it fails.
 
 ```bash
@@ -62,7 +63,8 @@ node --test "tests/js/*.test.js"
 
 - **Withstanding the three attacks does not mean anonymous.** It means the file withstood these attacks, with these columns and this list.
 - **Pseudonymised data is, in principle, still personal data** under the GDPR.
-- **The Red Team only attacks the example for now.** Using your own files is not built yet.
+- **You choose what each column is.** LETHE suggests it, but a wrong choice changes the result.
+- **It does not find names inside free text.** Check columns such as notes yourself.
 - **It is not the first tool in this field.** [ARX](https://github.com/arx-deidentifier/arx) is far more complete for real anonymisation work. [Anonymeter](https://github.com/statice/anonymeter) measures the same three risks in synthetic data. LETHE is for showing the problem quickly, in Portuguese and English.
 
 Nothing here is legal advice.

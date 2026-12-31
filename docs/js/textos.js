@@ -191,7 +191,7 @@
     fonte: 'The three attacks follow the criteria in EDPB Guidelines 02/2026, version 1.0 (draft), 7 July 2026.',
     fonte_ligacao: 'Read the guidelines (PDF)',
     rodape: 'Open source. Everything runs in your browser and nothing is sent.',
-    rodape_lethe: 'Use LETHE with your own file (in Portuguese)',
+    rodape_lethe: 'Use LETHE with your own file',
     sexo_f: 'F',
     sexo_m: 'M',
     'diag_asma': 'asthma',

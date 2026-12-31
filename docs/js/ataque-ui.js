@@ -6,6 +6,7 @@
 
   const G = window.LetheGeneralizar;
   const A = window.LetheAtaques;
+  const { criar, tabelaComparacao } = window.LetheDom;
   const { hospital, clube, verdade } = window.LetheExemplo;
 
   const QI = ['nascimento', 'codigo_postal', 'sexo'];
@@ -22,13 +23,6 @@
 
   const el = (id) => document.getElementById(id);
   const t = (chave) => window.LetheTextos[estado.idioma][chave];
-
-  function criar(tag, classe, texto) {
-    const e = document.createElement(tag);
-    if (classe) e.className = classe;
-    if (texto !== undefined) e.textContent = texto;
-    return e;
-  }
 
   // ---------- cálculo ----------
 
@@ -205,31 +199,6 @@
     if (maior.indices.length > 8) caixa.append(criar('p', 'legenda', t('grupo_mais')(maior.indices.length - 8)));
   }
 
-  function desenharTabela(tabela, titulo, cabecalhos, linhas) {
-    const thead = criar('thead');
-    const cab = criar('tr');
-    for (const c of cabecalhos) {
-      const th = criar('th', '', c);
-      th.scope = 'col';
-      cab.append(th);
-    }
-    thead.append(cab);
-    const tbody = criar('tbody');
-    for (const [rotulo, antes, depois, res] of linhas) {
-      const tr = criar('tr');
-      const th = criar('th', '', rotulo);
-      th.scope = 'row';
-      tr.append(th, criar('td', 'num', String(antes)), criar('td', 'num', String(depois)));
-      if (res) {
-        const td = criar('td', 'res', t(res));
-        td.dataset.estado = res;
-        tr.append(td);
-      }
-      tbody.append(tr);
-    }
-    tabela.replaceChildren(criar('caption', '', titulo), thead, tbody);
-  }
-
   function desenharControlos() {
     for (const c of QI) {
       const select = el(CONTROLOS[c]);
@@ -252,6 +221,8 @@
     document.documentElement.lang = t('lang');
     document.title = t('pagina_titulo');
     for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+    // Quem está a ler em inglês continua em inglês ao mudar de página.
+    for (const l of document.querySelectorAll('a[href*=".html"]')) l.search = estado.idioma === 'en' ? '?lang=en' : '';
     for (const id of ['idioma', 'recomendada', 'repor']) el(id).textContent = t(id);
     el('atacar').textContent = t(estado.atacado ? 'atacar_feito' : 'atacar');
     el('limites').replaceChildren(...t('limites').map((x) => criar('li', '', x)));
@@ -276,13 +247,13 @@
       t(g ? 'inferir_explica' : 'inferir_explica_ok'), g ? t('inferir_extra')(g) : '');
     desenharGrupo(r);
 
-    desenharTabela(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], [
-      [t('linha_isolar'), original.isolar.unicas, r.isolar.unicas, r.isolar.estado],
-      [t('linha_isolar_todas'), original.isolarTodas.unicas, r.isolarTodas.unicas, r.isolarTodas.estado],
-      [t('linha_ligar'), original.ligar.ligacoes.length, n, r.ligar.estado],
-      [t('linha_inferir'), original.inferir.reveladas, r.inferir.reveladas, r.inferir.estado],
+    tabelaComparacao(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], [
+      [t('linha_isolar'), original.isolar.unicas, r.isolar.unicas, t(r.isolar.estado), r.isolar.estado],
+      [t('linha_isolar_todas'), original.isolarTodas.unicas, r.isolarTodas.unicas, t(r.isolarTodas.estado), r.isolarTodas.estado],
+      [t('linha_ligar'), original.ligar.ligacoes.length, n, t(r.ligar.estado), r.ligar.estado],
+      [t('linha_inferir'), original.inferir.reveladas, r.inferir.reveladas, t(r.inferir.estado), r.inferir.estado],
     ]);
-    desenharTabela(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], [
+    tabelaComparacao(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], [
       [t('linha_registos'), hospital.length, r.linhas.length],
       ...QI.map((c) => [t('linha_valores')(t(`col_${c}`)), original.distintos[c], r.distintos[c]]),
     ]);

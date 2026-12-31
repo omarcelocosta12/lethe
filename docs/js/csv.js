@@ -104,12 +104,15 @@
       .map((h, i) => [h, i])
       .filter(([h, i]) => h.trim() !== '' || dados.some((campos) => (campos[i] || '').trim() !== ''));
     if (colunas.filter(([h]) => h.trim() === '').length > 1) {
-      throw new Error('há várias colunas sem nome que têm dados. Dá um nome a cada uma e volta a carregar.');
+      throw Object.assign(new Error('há várias colunas sem nome que têm dados. Dá um nome a cada uma e volta a carregar.'), { codigo: 'sem_nome' });
     }
     const nomes = colunas.map(([h]) => h);
     const repetidos = [...new Set(nomes.filter((h, i) => nomes.indexOf(h) !== i))];
     if (repetidos.length) {
-      throw new Error(`há colunas com o mesmo nome: ${repetidos.join(', ')}. Muda o nome de uma delas e volta a carregar.`);
+      throw Object.assign(
+        new Error(`há colunas com o mesmo nome: ${repetidos.join(', ')}. Muda o nome de uma delas e volta a carregar.`),
+        { codigo: 'repetidas', colunas: repetidos }
+      );
     }
     return colunas;
   }
@@ -119,6 +122,14 @@
     const delimitador = detetarDelimitador(texto);
     const { headers, rows } = parseCsv(texto, delimitador);
     return { headers, rows, encoding, delimitador };
+  }
+
+  // Um valor que comece por = + - @ pode ser executado como fórmula ao abrir no Excel.
+  // Números e telefones ficam como estão.
+  function neutralizarFormula(valor) {
+    const texto = valor == null ? '' : String(valor);
+    if (!/^[=+\-@\t\r]/.test(texto) || /^[+-]?[\d\s.,]+$/.test(texto)) return texto;
+    return `'${texto}`;
   }
 
   function precisaDeAspas(valor, delimitador) {
@@ -142,5 +153,5 @@
     return '\uFEFF' + linhas.join('\r\n') + '\r\n';
   }
 
-  global.LetheCsv = { detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, paraCsv };
+  global.LetheCsv = { detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, paraCsv, neutralizarFormula };
 })(typeof window !== 'undefined' ? window : globalThis);

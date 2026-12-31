@@ -22,11 +22,12 @@
       <h1 data-t="titulo">Tirámos os nomes. Está anónimo?</h1>
       <p class="entrada" data-t="entrada"></p>
       <button type="button" id="atacar" class="principal"></button>
-      <p id="resumo" class="resumo" aria-live="polite"></p>
+      <p id="resumo" class="resumo"></p>
+      <p id="anuncio" class="so-leitor" role="status"></p>
     </div>
     <div class="folha">
-      <h2 data-t="ficheiro_titulo"></h2>
-      <table class="ficheiro" id="ficheiro"></table>
+      <h2 id="t-ficheiro" data-t="ficheiro_titulo"></h2>
+      <table class="ficheiro" id="ficheiro" aria-labelledby="t-ficheiro"></table>
       <p class="nota" data-t="ficheiro_nota"></p>
     </div>
   </section>
@@ -96,8 +97,8 @@
           <table id="utilidade"></table>
         </div>
       </div>
-      <h3 data-t="ficheiro_depois"></h3>
-      <table class="ficheiro" id="ficheiro-corrigido"></table>
+      <h3 id="t-corrigido" data-t="ficheiro_depois"></h3>
+      <table class="ficheiro" id="ficheiro-corrigido" aria-labelledby="t-corrigido"></table>
     </section>
 
     <section class="limites">

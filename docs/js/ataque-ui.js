@@ -39,12 +39,13 @@
     // pelo formato e pareceria proteção.
     let a = G.generalizarLinhas(hospital.map((l, i) => ({ ...l, i })), config);
     const b = G.generalizarLinhas(clube, config);
+    const completo = a;
     if (correcao.minimo > 1) a = G.suprimirPequenos(a, QI, correcao.minimo).linhas;
 
     const isolar = A.isolar(a, QI);
     const isolarTodas = A.isolar(a, [...QI, SENSIVEL]);
     const ligar = A.ligar(a, b, PARES);
-    const inferir = A.inferir(a, QI, SENSIVEL);
+    const inferir = A.inferir(a, QI, SENSIVEL, 0.9, completo);
     const ligacoes = new Map(ligar.ligacoes.map((l) => [a[l.indiceA].i, l.indiceB]));
     return {
       linhas: a,
@@ -74,6 +75,18 @@
 
   function percentagem(valor) {
     return new Intl.NumberFormat(t('lang'), { style: 'percent', maximumFractionDigits: 0, roundingMode: 'floor' }).format(valor);
+  }
+
+  // Só as colunas que ainda dizem alguma coisa, para a explicação bater certo com o ficheiro.
+  function colunasQueFicaram() {
+    const nomes = QI.filter((c) => estado.correcao[c] !== 'removida').map((c) => t(`col_${c}`).toLowerCase());
+    return nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} ${t('e')} ${nomes.at(-1)}`;
+  }
+
+  function nomeExposto(indiceHospital, indiceClube) {
+    const nome = criar('span', 'exposto', clube[indiceClube].nome);
+    if (!certas.has(`${indiceHospital},${indiceClube}`)) nome.append(criar('small', '', ` (${t('nome_errado')})`));
+    return nome;
   }
 
   function rasura() {
@@ -114,13 +127,7 @@
         continue;
       }
       const c = comNomes ? r.ligacoes.get(i) : undefined;
-      let nome;
-      if (c === undefined) nome = rasura();
-      else {
-        nome = criar('span', 'exposto', clube[c].nome);
-        if (!certas.has(`${i},${c}`)) nome.append(criar('small', '', ` (${t('nome_errado')})`));
-      }
-      celula(tr, 'nome', nome);
+      celula(tr, 'nome', c === undefined ? rasura() : nomeExposto(i, c));
       for (const col of [...QI, SENSIVEL]) celula(tr, col, mostrar(col, linha[col]));
       tbody.append(tr);
     }
@@ -168,14 +175,14 @@
     const candidatos = [...amostra, ...r.ligacoes.keys()].filter((i) => r.ligacoes.has(i));
     const i = candidatos.find((h) => certas.has(`${h},${r.ligacoes.get(h)}`)) ?? candidatos[0];
     if (i === undefined) {
-      caixa.replaceChildren(criar('p', 'vazio', t('par_nada')));
+      caixa.replaceChildren(criar('p', 'vazio', t(r.linhas.length ? 'par_nada' : 'nada_testado')));
       return;
     }
     const linha = r.porIndice.get(i);
     const comuns = QI.map((c) => [t(`col_${c}`), mostrar(c, linha[c]), true]);
     caixa.replaceChildren(
       ficha(t('par_hospital'), [[t('col_nome'), rasura()], ...comuns, [t('col_diagnostico'), mostrar(SENSIVEL, linha[SENSIVEL])]]),
-      ficha(t('par_clube'), [[t('col_nome'), criar('span', 'exposto', clube[r.ligacoes.get(i)].nome)], ...comuns]),
+      ficha(t('par_clube'), [[t('col_nome'), nomeExposto(i, r.ligacoes.get(i))], ...comuns]),
     );
   }
 
@@ -183,7 +190,7 @@
     const caixa = el('grupo');
     const maior = r.inferir.grupos.reduce((m, g) => (!m || g.indices.length > m.indices.length ? g : m), null);
     if (!maior) {
-      caixa.replaceChildren(criar('p', 'vazio', t('grupo_nada')));
+      caixa.replaceChildren(criar('p', 'vazio', t(r.linhas.length ? 'grupo_nada' : 'nada_testado')));
       return;
     }
     const exemplo = r.linhas[maior.indices[0]];
@@ -255,13 +262,13 @@
     el('resultados').hidden = !estado.atacado;
     if (!estado.atacado) return;
 
-    el('resumo').textContent = t('resumo')(r.ligar.ligacoes.length, hospital.length);
+    el('resumo').textContent = r.linhas.length ? t('resumo')(r.ligar.ligacoes.length, r.acertos, hospital.length) : t('nada_testado');
     preencherAtaque('isolar', r.estadoIsolar, r.isolar.unicas, t('isolar_unidade')(r.isolar.testadas),
-      t(r.isolar.unicas ? 'isolar_explica' : r.isolarTodas.unicas ? 'isolar_explica_todas' : 'isolar_explica_ok'), t('isolar_extra')(r.isolarTodas.unicas, r.isolar.k));
+      r.isolar.unicas ? t('isolar_explica')(colunasQueFicaram()) : t(r.isolarTodas.unicas ? 'isolar_explica_todas' : 'isolar_explica_ok'), t('isolar_extra')(r.isolarTodas.unicas, r.isolar.k));
     desenharPontos(r);
     const n = r.ligar.ligacoes.length;
     preencherAtaque('ligar', r.ligar.estado, n, t('ligar_unidade')(r.ligar.testadas),
-      t(n ? 'ligar_explica' : 'ligar_explica_ok'),
+      n ? t('ligar_explica')(colunasQueFicaram()) : t('ligar_explica_ok'),
       n ? t('ligar_extra')(percentagem(r.acertos / n)) : t('ligar_extra_ok'));
     desenharPar(r);
     const g = r.inferir.grupos.length;
@@ -280,6 +287,8 @@
       ...QI.map((c) => [t('linha_valores')(t(`col_${c}`)), original.distintos[c], r.distintos[c]]),
     ]);
     desenharFicheiro(el('ficheiro-corrigido'), r, true);
+    const vereditos = [['isolar', r.estadoIsolar], ['ligar', r.ligar.estado], ['inferir', r.inferir.estado]];
+    el('anuncio').textContent = [...vereditos.map(([id, e]) => `${t(`${id}_titulo`)} ${t(e)}.`), el('resumo').textContent].join(' ');
   }
 
   // ---------- ações ----------

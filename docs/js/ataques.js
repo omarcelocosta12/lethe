@@ -77,13 +77,17 @@
     return contagem;
   }
 
-  function inferir(linhas, colunas, sensivel, limiar = 0.9) {
+  // `referencia` é o ficheiro antes de se retirarem linhas. Sem ela, um ficheiro reduzido
+  // a um só diagnóstico pareceria não revelar nada, por já ser esse o valor mais comum.
+  function inferir(linhas, colunas, sensivel, limiar = 0.9, referencia = linhas) {
     if (!sensivel) {
       return { estado: NAO_TESTADO, testadas: 0, excluidas: 0, reveladas: 0, percentagem: 0, lMin: 0, grupos: [] };
     }
     const comSensivel = agrupar(linhas, [...colunas, sensivel]);
     const validos = [...comSensivel.grupos.values()].flat();
-    const total = contarValores(linhas, validos, sensivel);
+    const daReferencia = [...agrupar(referencia, [sensivel]).grupos.values()].flat();
+    const total = contarValores(referencia, daReferencia, sensivel);
+    const jaSabido = (valor) => (total.get(valor) || 0) / daReferencia.length;
 
     const porGrupo = new Map();
     for (const i of validos) {
@@ -102,7 +106,7 @@
       const [valor, n] = [...contagem].reduce((m, e) => (e[1] > m[1] ? e : m));
       const proporcao = n / indices.length;
       // Se quase todo o ficheiro tem este valor, o grupo não ensinou nada de novo.
-      if (proporcao >= limiar && total.get(valor) / validos.length < limiar) {
+      if (proporcao >= limiar && jaSabido(valor) < limiar) {
         reveladas += indices.length;
         grupos.push({ indices, valor, proporcao });
       }

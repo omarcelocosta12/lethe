@@ -81,3 +81,10 @@ test('10 000 linhas em menos de 2 segundos', () => {
   A.inferir(linhas, ['v', 'w'], 'd');
   assert.ok(performance.now() - t < 2000);
 });
+
+test('inferir compara com o ficheiro de partida, não com o que sobrou', () => {
+  const partida = [...grupo('g', Array(6).fill('a')), ...['b', 'c', 'e', 'f'].map((d, i) => ({ g: `s${i}`, d }))];
+  const r = A.inferir(partida.slice(0, 6), ['g'], 'd', 0.9, partida);
+  assert.equal(r.estado, 'conseguido');
+  assert.equal(r.reveladas, 6);
+});

@@ -123,7 +123,7 @@ Todas as percentagens usam como denominador as linhas testadas de A, exceto onde
 ### 7.3 Inferir
 - Precisa de uma coluna sensível. Sem ela, "Não testado".
 - Só grupos com 2 ou mais linhas, para não contar outra vez os casos de 7.1.
-- Um grupo **revela** quando o valor mais frequente cobre pelo menos 90% das linhas e esse valor cobre menos de 90% do ficheiro. A segunda condição afasta o que já se saberia sem o grupo. O limiar de 90% é **[P]**, visível e ajustável entre 50% e 100%.
+- Um grupo **revela** quando o valor mais frequente cobre pelo menos 90% das linhas e esse valor cobre menos de 90% do ficheiro original, antes de se retirarem linhas. A segunda condição afasta o que já se saberia sem o grupo. O limiar de 90% é **[P]**, visível e ajustável entre 50% e 100%.
 - Resultado: linhas em grupos que revelam, e a menor l-diversidade.
 - Ataque conseguido se existir pelo menos um grupo que revela.
 

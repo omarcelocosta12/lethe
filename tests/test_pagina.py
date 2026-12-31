@@ -177,4 +177,85 @@ def test_unicos_so_com_o_diagnostico_sao_explicados(pagina):
     pagina.fill("#c-minimo", "2")
     assert pagina.inner_text("#isolar .valor") == "0"
     assert pagina.inner_text("#isolar .veredito") == "Ataque conseguido"
-    assert "Com estas três colunas ninguém é único" in pagina.inner_text("#isolar .explica")
+    assert "Com as colunas que ficaram ninguém é único" in pagina.inner_text("#isolar .explica")
+
+
+def corrigir(pag, nascimento="original", postal="original", sexo="original", minimo=1):
+    pag.select_option("#c-nascimento", nascimento)
+    pag.select_option("#c-postal", postal)
+    pag.select_option("#c-sexo", sexo)
+    pag.fill("#c-minimo", str(minimo))
+
+
+def coluna(pag, tabela, n):
+    return pag.eval_on_selector_all(f"{tabela} tbody tr", f"ls => ls.map(l => l.cells[{n}].textContent)")
+
+
+def test_ficheiro_reduzido_a_um_diagnostico_nao_e_sucesso(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, minimo=2)
+    assert pagina.inner_text("#inferir .veredito") == "Ataque conseguido"
+    assert pagina.inner_text("#inferir .valor") == "6"
+    assert coluna(pagina, "#utilidade", 2)[0] == "6"
+
+
+def test_valores_a_meio_da_correcao(pagina):
+    # Se só um dos ficheiros fosse generalizado, as ligações cairiam para zero.
+    pagina.click("#atacar")
+    corrigir(pagina, "ano", "4")
+    pagina.click("#idioma")
+    pagina.click("#idioma")
+    assert coluna(pagina, "#comparacao", 1) == ["494", "494", "199", "6"]
+    assert coluna(pagina, "#comparacao", 2) == ["171", "412", "62", "29"]
+    assert coluna(pagina, "#utilidade", 2)[0] == "500"
+    assert "62 dos 500 registos foram ligados a um nome, mas só 25 ao nome certo" in pagina.inner_text("#resumo")
+    assert "40%" in pagina.inner_text("#ligar .extra")
+
+
+def test_minimo_sobrevive_a_troca_de_idioma(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, "ano", "2", minimo=4)
+    pagina.click("#idioma")
+    assert pagina.input_value("#c-minimo") == "4"
+
+
+def test_ligacao_errada_e_assinalada(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, "decada", "original", "removida")
+    assert pagina.inner_text("#ligar .valor") == "1"
+    assert "pessoa errada" in pagina.inner_text("#par")
+    assert "1 dos 500 registos foi ligado a um nome, mas ao nome errado" in pagina.inner_text("#resumo")
+    assert "sexo" not in pagina.inner_text("#ligar .explica").lower()
+
+
+def test_ficheiro_vazio_nunca_soa_a_sucesso(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, minimo=20)
+    for s in ("#resumo", "#par", "#grupo"):
+        assert "Não ficou nenhum registo" in pagina.inner_text(s)
+
+
+def test_grupos_de_uma_pessoa_nao_sao_chamados_variados(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, "decada", "4")
+    assert pagina.inner_text("#isolar .valor") == "1"
+    assert "variados" not in pagina.inner_text("#inferir")
+
+
+def test_colunas_removidas_saem_da_explicacao(pagina):
+    pagina.click("#atacar")
+    corrigir(pagina, "ano", "original", "removida")
+    texto = pagina.inner_text("#isolar .explica").lower()
+    assert "sexo" not in texto and "código postal" in texto
+
+
+def test_leitor_de_ecra_ouve_os_resultados_e_o_nome_das_tabelas(pagina):
+    pagina.click("#atacar")
+    pagina.click("#recomendada")
+    assert pagina.text_content("#anuncio").count("Resistiu a este ataque") == 3
+    assert pagina.get_by_role("table", name="Registos do hospital").count() == 1
+    assert pagina.get_by_role("table", name="Como fica o ficheiro").count() == 1
+
+
+def test_amostra_escolhida_e_assumida(pagina):
+    assert "escolhidos" in pagina.inner_text(".folha .nota")

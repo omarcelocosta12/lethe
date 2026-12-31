@@ -19,6 +19,7 @@ python -m pytest -q
 node --test "tests/js/*.test.js"
 python scripts/gerar_exemplo.py      # refaz docs/exemplo
 python -m http.server -d docs 8000   # ver as páginas
+node scripts/arx/comparar.js JAVA LIBARX_JAR   # comparar com o ARX, ver METODO.md
 ```
 
 Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste que falha.
@@ -36,13 +37,12 @@ Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste
 
 ## Estado em 31/12/2026
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas.
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`).
 
 Por fazer:
 1. Tornar o repositório público e ativar o GitHub Pages (`main`, `/docs`). Só o Marcelo decide.
 2. Confirmar que os links da demo no README abrem.
-3. Comparar os resultados do exemplo com o ARX e registar em `METODO.md`.
-4. Opcional: comando `lethe attack`.
+3. Opcional: comando `lethe attack`.
 
 As Guidelines 02/2026 do CEPD eram um rascunho. Verificar se já há versão final antes de mexer nas referências. Os parágrafos citados vêm de uma leitura assistida e convém confirmá-los no original.
 

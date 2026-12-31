@@ -86,15 +86,32 @@
       linhas.pop();
     }
     if (linhas.length === 0) return { headers: [], rows: [] };
-    const headers = linhas[0];
-    const rows = linhas.slice(1).map((campos) => {
-      const obj = {};
-      headers.forEach((h, idx) => {
-        obj[h] = campos[idx] !== undefined ? campos[idx] : '';
-      });
-      return obj;
-    });
-    return { headers, rows };
+    const dados = linhas.slice(1);
+    const colunas = colunasUteis(linhas[0], dados);
+    return {
+      headers: colunas.map(([h]) => h),
+      rows: dados.map((campos) => Object.fromEntries(
+        colunas.map(([h, i]) => [h, campos[i] !== undefined ? campos[i] : ''])
+      )),
+    };
+  }
+
+  // Devolve [nome, posição] das colunas a manter. Cada linha é indexada pelo nome, por isso
+  // dois nomes iguais fariam desaparecer uma coluna sem aviso: aí recusamos o ficheiro.
+  // Colunas sem nome e sem dados são restos do Excel e ignoram-se.
+  function colunasUteis(cabecalho, dados) {
+    const colunas = cabecalho
+      .map((h, i) => [h, i])
+      .filter(([h, i]) => h.trim() !== '' || dados.some((campos) => (campos[i] || '').trim() !== ''));
+    if (colunas.filter(([h]) => h.trim() === '').length > 1) {
+      throw new Error('há várias colunas sem nome que têm dados. Dá um nome a cada uma e volta a carregar.');
+    }
+    const nomes = colunas.map(([h]) => h);
+    const repetidos = [...new Set(nomes.filter((h, i) => nomes.indexOf(h) !== i))];
+    if (repetidos.length) {
+      throw new Error(`há colunas com o mesmo nome: ${repetidos.join(', ')}. Muda o nome de uma delas e volta a carregar.`);
+    }
+    return colunas;
   }
 
   function lerCsvDeArrayBuffer(arrayBuffer) {

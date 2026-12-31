@@ -30,8 +30,9 @@
     return downloadsPromessa;
   }
 
-  function idSeguro(texto) {
-    return String(texto).replace(/[^a-zA-Z0-9_-]/g, '_');
+  // O id usa a posição da coluna: dois nomes como "n.º" e "n_º" dariam o mesmo id.
+  function idColuna(prefixo, coluna) {
+    return `${prefixo}-${estado.headers.indexOf(coluna)}`;
   }
 
   function el(id) {
@@ -154,7 +155,7 @@
       const label = document.createElement('label');
       const input = document.createElement('input');
       input.type = 'checkbox';
-      input.id = `qi-${idSeguro(col)}`;
+      input.id = idColuna('qi', col);
       input.value = col;
       label.append(input, document.createTextNode(' ' + col));
       lista.appendChild(label);
@@ -177,7 +178,7 @@
     el('btn-calcular-risco').addEventListener('click', () => {
       const erroEl = el('risco-erro');
       erroEl.textContent = '';
-      const qi = estado.headers.filter((c) => el(`qi-${idSeguro(c)}`).checked);
+      const qi = estado.headers.filter((c) => el(idColuna('qi', c)).checked);
       if (qi.length === 0) {
         erroEl.textContent = 'Escolhe pelo menos um quase-identificador.';
         return;
@@ -201,7 +202,7 @@
       tdCol.textContent = col;
       const tdTipo = document.createElement('td');
       const select = document.createElement('select');
-      select.id = `tipo-${idSeguro(col)}`;
+      select.id = idColuna('tipo', col);
       const optNenhum = document.createElement('option');
       optNenhum.value = '';
       optNenhum.textContent = '— não pseudonimizar —';
@@ -305,7 +306,7 @@
         return;
       }
       const colunasEscolhidas = estado.headers
-        .map((col) => ({ col, tipo: el(`tipo-${idSeguro(col)}`).value }))
+        .map((col) => ({ col, tipo: el(idColuna('tipo', col)).value }))
         .filter((x) => x.tipo);
       if (colunasEscolhidas.length === 0) {
         erroEl.textContent = 'Escolhe pelo menos uma coluna para pseudonimizar.';

@@ -38,3 +38,20 @@ test('a correção recomendada resiste aos três e mantém a utilidade', () => {
   assert.equal(A.ligar(a, b, PARES).estado, 'resistiu');
   assert.equal(A.inferir(a, QI, 'diagnostico').estado, 'resistiu');
 });
+
+test('os números do README são os que o código dá', () => {
+  const fs = require('node:fs');
+  const conta = (n, p) => {
+    const c = config(n, p, 'original');
+    const a = G.generalizarLinhas(hospital, c);
+    const l = A.ligar(a, G.generalizarLinhas(clube, c), PARES).ligacoes;
+    const certas = new Set(verdade.map((x) => x.join()));
+    return [A.isolar(a, QI).unicas, l.length, l.filter((x) => certas.has(`${x.indiceA},${x.indiceB}`)).length];
+  };
+  const [unicas, nomes] = conta('original', 'original');
+  const [, ligados, certos] = conta('ano', '4');
+  for (const f of ['README.md', 'README.pt.md']) {
+    const texto = fs.readFileSync(`${__dirname}/../../${f}`, 'utf8');
+    for (const n of [unicas, nomes, ligados, certos]) assert.ok(texto.includes(`**${n}**`), `${f}: falta ${n}`);
+  }
+});

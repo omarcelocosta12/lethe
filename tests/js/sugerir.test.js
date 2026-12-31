@@ -104,7 +104,7 @@ test('respeita a coluna que faz mais falta', async () => {
 });
 
 test('com doze colunas não bloqueia e assume que a procura foi parcial', async () => {
-  const l = [...Array(500)].map((_, i) => Object.fromEntries([...Array(12)].map((_, c) => [`idade${c}`, String((i * (c + 3)) % 60)])));
+  const l = [...Array(500)].map((_, i) => Object.fromEntries([...Array(12)].map((_, c) => [`idade${c}`, String((i * i * (c + 3) + i * 7) % (41 + c))])));
   const t = performance.now();
   const s = await S.sugerir(l, { colunas: cols(l), auxiliar: null });
   assert.ok(performance.now() - t < 7000);

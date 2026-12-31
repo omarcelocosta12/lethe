@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>LETHE Red Team: tirar os nomes não chega</title>
+<meta name="description" content="Ataca um ficheiro de saúde fictício sem nomes, vê os nomes reaparecer e corrige o problema. Tudo corre no browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/ataque.css">
+</head>
+<body>
+<header class="barra">
+  <a href="index.html" class="marca">LETHE Red Team</a>
+  <button type="button" id="idioma" class="discreto"></button>
+</header>
+
+<main>
+  <section class="abertura">
+    <div class="abertura-texto">
+      <h1 data-t="titulo">Tirámos os nomes. Está anónimo?</h1>
+      <p class="entrada" data-t="entrada"></p>
+      <button type="button" id="atacar" class="principal"></button>
+      <p id="resumo" class="resumo"></p>
+      <p id="anuncio" class="so-leitor" role="status"></p>
+    </div>
+    <div class="folha">
+      <h2 id="t-ficheiro" data-t="ficheiro_titulo"></h2>
+      <table class="ficheiro" id="ficheiro" aria-labelledby="t-ficheiro"></table>
+      <p class="nota" data-t="ficheiro_nota"></p>
+    </div>
+  </section>
+
+  <noscript><p class="nota">Esta demonstração precisa de JavaScript. Nada é enviado para fora do teu browser.</p></noscript>
+
+  <div id="resultados" hidden>
+    <section class="ataque" id="isolar">
+      <div class="ataque-texto">
+        <h2 data-t="isolar_titulo"></h2>
+        <p class="veredito"></p>
+        <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
+        <p class="explica"></p>
+        <p class="extra"></p>
+      </div>
+      <div class="prova">
+        <div id="pontos" aria-hidden="true"></div>
+        <p class="legenda" data-t="pontos_legenda"></p>
+      </div>
+    </section>
+
+    <section class="ataque" id="ligar">
+      <div class="ataque-texto">
+        <h2 data-t="ligar_titulo"></h2>
+        <p class="veredito"></p>
+        <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
+        <p class="explica"></p>
+        <p class="extra"></p>
+      </div>
+      <div class="prova" id="par"></div>
+    </section>
+
+    <section class="ataque" id="inferir">
+      <div class="ataque-texto">
+        <h2 data-t="inferir_titulo"></h2>
+        <p class="veredito"></p>
+        <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
+        <p class="explica"></p>
+        <p class="extra"></p>
+      </div>
+      <div class="prova" id="grupo"></div>
+    </section>
+
+    <section class="corrigir" id="corrigir">
+      <h2 data-t="corrigir_titulo"></h2>
+      <p class="entrada" data-t="corrigir_entrada"></p>
+      <div class="bancada">
+        <div class="controlos">
+          <label for="c-nascimento" data-t="col_nascimento"></label>
+          <select id="c-nascimento"></select>
+          <label for="c-postal" data-t="col_codigo_postal"></label>
+          <select id="c-postal"></select>
+          <label for="c-sexo" data-t="col_sexo"></label>
+          <select id="c-sexo"></select>
+          <label for="c-minimo" data-t="minimo"></label>
+          <div class="deslizar">
+            <input type="range" id="c-minimo" min="1" max="20" step="1" value="1">
+            <output id="v-minimo" for="c-minimo"></output>
+          </div>
+          <div class="botoes">
+            <button type="button" id="recomendada" class="principal"></button>
+            <button type="button" id="repor" class="secundario"></button>
+          </div>
+        </div>
+        <div class="efeitos">
+          <table id="comparacao"></table>
+          <table id="utilidade"></table>
+        </div>
+      </div>
+      <h3 id="t-corrigido" data-t="ficheiro_depois"></h3>
+      <table class="ficheiro" id="ficheiro-corrigido" aria-labelledby="t-corrigido"></table>
+    </section>
+
+    <section class="limites">
+      <h2 data-t="limites_titulo"></h2>
+      <ul id="limites"></ul>
+      <p class="fonte"><span data-t="fonte"></span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao"></a></p>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape">
+  <p data-t="rodape"></p>
+  <p><a href="index.html" data-t="rodape_lethe"></a></p>
+</footer>
+
+<script src="js/generalizar.js"></script>
+<script src="js/ataques.js"></script>
+<script src="exemplo/dados.js"></script>
+<script src="js/dom.js"></script>
+<script src="js/textos.js"></script>
+<script src="js/ataque-ui.js"></script>
+</body>
+</html>

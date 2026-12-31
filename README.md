@@ -1,154 +1,86 @@
 # LETHE
 
-Deteção de dados pessoais em CSV, pseudonimização determinística por HMAC e
-medição do risco de reidentificação (k-anonimato, l-diversity) — para quem
-precisa de partilhar dados para testes ou análise sem expor diretamente as
-pessoas a quem pertencem.
+**English** | [Português](README.pt.md)
 
-Corre sempre localmente. Nenhum dado sai da tua máquina.
+[![Tests](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml/badge.svg)](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml)
 
-**[Experimenta a interface web](https://omarcelocosta12.github.io/lethe/)** — a mesma
-ferramenta, sem instalar nada: arrastas um CSV e fazes scan, risco, pseudonimização e
-relatório diretamente no browser (código em [`docs/`](docs/)). Continua tudo a correr só
-no teu browser — nenhum ficheiro é enviado para lado nenhum.
+**We removed the names. Is it anonymous?** LETHE attacks an "anonymised" file, shows who can still be identified, and helps you fix it.
 
-## Antes de usares: dois avisos importantes
+![The attack brings the names back to a fictional hospital file, and the fix covers them again](docs/img/demo-en.gif)
 
-**Pseudonimizar não é anonimizar.** Com os identificadores trocados por
-pseudónimos, os dados continuam, em princípio, a ser dados pessoais para
-efeitos do RGPD — partilhá-los continua a precisar de uma base legal. O
-Comité Europeu para a Proteção de Dados (CEPD/EDPB) adotou em janeiro de
-2025 orientações sobre pseudonimização que não fixam um teste claro para
-saber quando uma pseudonimização é "suficientemente boa"; trata o resultado
-desta ferramenta como uma redução de risco, nunca como uma garantia.
+**[Open the LETHE Red Team demo](https://omarcelocosta12.github.io/lethe/ataque.html?lang=en)** | **[Open LETHE](https://omarcelocosta12.github.io/lethe/?lang=en)**
 
-**k-anonimato sozinho engana.** Um k alto só diz que cada combinação de
-quase-identificadores aparece em, pelo menos, k registos — mas se todos
-esses registos partilharem o mesmo valor sensível (a mesma doença, o mesmo
-salário), a privacidade está na mesma comprometida. É o chamado *ataque de
-homogeneidade*. Por isso esta ferramenta calcula sempre l-diversity a par
-do k-anonimato, sempre que declarares um atributo sensível.
+## What the demo shows
 
-Nada aqui substitui aconselhamento jurídico.
+A fictional hospital wants to share 500 records and deleted the names. Date of birth, postcode, sex and diagnosis are still there.
 
-## Instalação
+| Attack | Question | Result in the example |
+|---|---|---|
+| **Single out** | Is anyone unique? | **494** of 500 people |
+| **Link** | Does another list bring the names back? | **199** records, using a sports club's member list |
+| **Infer** | Does the group give it away? | 6 people in a group where everyone has diabetes |
+
+Cutting the date to the year and the postcode to 4 digits still leaves **62** records linked to a name, but only **25** to the right one. The recommended fix withstands all three attacks and keeps all 500 records. The price is losing the postcode and keeping only the decade of birth.
+
+The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation](https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf), version 1.0, a draft from July 2026.
+
+## What is in this repository
+
+| Part | What it does |
+|---|---|
+| **LETHE Red Team** ([`docs/ataque.html`](docs/ataque.html)) | The three attacks and the fix, on a fictional example. English and Portuguese |
+| **LETHE** ([`docs/index.html`](docs/index.html)) | The same attacks on your own CSV or Excel file, in English and Portuguese |
+| **LETHE command line** ([`src/lethe`](src/lethe)) | Finds personal data, measures k-anonymity and l-diversity, and pseudonymises, for automation. In Portuguese |
+
+With your own file, LETHE also:
+
+- **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
+- **shows which columns expose people the most**;
+- **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;
+- **saves a fixed CSV and a report** for a data protection officer, with pseudonyms (HMAC) if you want them.
+
+The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block scripts on these pages from sending data.
+
+## Command line
+
+Needs Python 3.10 or later.
 
 ```bash
 pip install -e .
+lethe scan tests/fixtures/exemplo.csv
+lethe risk tests/fixtures/exemplo.csv --qi codigo_postal --qi idade_faixa --sensivel diagnostico
 ```
 
-Requer Python 3.10+. As métricas de k-anonimato e l-diversity usam o
-[pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) — não há
-motivo para reimplementar algo já publicado e revisto por pares.
+The second command reports k-anonymity of 4, which looks fine, and l-diversity of 1, which is not: one group of four people all share the same diagnosis. The [Portuguese README](README.pt.md) covers every command.
 
-## Exemplo completo (dados fictícios)
+## How I know the numbers are right
 
-O ficheiro `tests/fixtures/exemplo.csv` tem 12 linhas de dados inventados:
-NIFs e IBANs estruturalmente válidos (passam o dígito de controlo) mas que
-não correspondem a nenhuma pessoa ou conta real — gerados com
-`tests/geradores.py`.
-
-### 1. Descobrir que colunas parecem ter dados pessoais
+- k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
+- Both pages are tested in a real browser, including that they make no network requests once loaded.
+- A brute-force test checks that no lighter fix would have worked on the example.
+- The CSV you download is counted again with pandas and has to match what the page said.
+- A test checks the figures above: if the code changes and they do not, it fails.
 
 ```bash
-$ lethe scan tests/fixtures/exemplo.csv
-Ficheiro: tests/fixtures/exemplo.csv  (utf-8-sig, separador ';')
-12 linhas, 6 colunas.
-
-nif: NIF (confiança 100%, 12/12 valores na amostra, nome da coluna sugere isto)
-email: EMAIL (confiança 100%, 12/12 valores na amostra, nome da coluna sugere isto)
-iban: IBAN (confiança 100%, 12/12 valores na amostra, nome da coluna sugere isto)
-codigo_postal: sem sugestão
-idade_faixa: sem sugestão
-diagnostico: sem sugestão
+pip install -e ".[dev]" playwright && playwright install chromium
+python -m pytest -q
+node --test "tests/js/*.test.js"
 ```
 
-`scan` nunca altera o ficheiro. É uma sugestão para confirmares — nomes e
-moradas em texto livre não são detetados nesta fase (ver "O que não faz").
+## What this does not prove
 
-### 2. Medir o risco de reidentificação
+- **Withstanding the three attacks does not mean anonymous.** It means the file withstood these attacks, with these columns and this list.
+- **Pseudonymised data is, in principle, still personal data** under the GDPR.
+- **You choose what each column is.** LETHE suggests it, but a wrong choice changes the result.
+- **It does not find names inside free text.** Check columns such as notes yourself.
+- **It is not the first tool in this field.** [ARX](https://github.com/arx-deidentifier/arx) is far more complete for real anonymisation work. [Anonymeter](https://github.com/statice/anonymeter) measures the same three risks in synthetic data. LETHE is for showing the problem quickly, in Portuguese and English.
 
-```bash
-$ lethe risk tests/fixtures/exemplo.csv --qi codigo_postal --qi idade_faixa --sensivel diagnostico
-k-anonimato = 4 (o grupo mais pequeno de registos indistinguíveis entre si tem 4 linha(s))
-l-diversity = 1 (dentro do grupo mais homogéneo, há 1 valor(es) distinto(s) de 'diagnostico')
-Aviso: l=1 significa que existe pelo menos um grupo onde todos os registos
-partilham o mesmo valor sensível (risco de ataque de homogeneidade), mesmo
-que o k-anonimato pareça aceitável.
-```
+Nothing here is legal advice.
 
-Este é exatamente o caso que o aviso acima descreve: **k=4 parece seguro,
-mas l=1 mostra que há um grupo de 4 pessoas com o mesmo código postal e a
-mesma faixa etária — e todas com o mesmo diagnóstico.** Sem calcular
-l-diversity, esse risco passaria despercebido.
+## How it was made
 
-### 3. Pseudonimizar as colunas identificadas
+I built this with Claude, Anthropic's AI assistant, which wrote most of the code. I set the goal, chose the approach and approved the design. The [design and build plan](specs/) are in the repository, in Portuguese.
 
-A chave nunca é um argumento da linha de comandos (ficaria visível na
-lista de processos do sistema). Usa uma variável de ambiente ou um
-ficheiro com permissões restritas:
+## Licence
 
-```bash
-$ export LETHE_KEY="uma-chave-longa-e-aleatória-só-tua"
-$ lethe pseudonymize tests/fixtures/exemplo.csv \
-    --col nif:NIF --col email:EMAIL --col iban:IBAN \
-    -o saida.csv
-Escrito: saida.csv
-  nif: 12 valor(es) pseudonimizado(s)
-  email: 12 valor(es) pseudonimizado(s)
-  iban: 12 valor(es) pseudonimizado(s)
-```
-
-Os pseudónimos são opacos de propósito (`NIF_4fec6e0ea2dc7f2b`, por
-exemplo) — nunca um NIF ou IBAN sintético com dígito de controlo válido,
-para nunca correr o risco de coincidir com o de uma pessoa real. São
-determinísticos: o mesmo valor de entrada dá sempre o mesmo pseudónimo com
-a mesma chave, o que permite juntar tabelas — mas por isso mesmo, **usa
-uma chave por conjunto de dados**, a não ser que precises mesmo de cruzar
-dois ficheiros pela mesma pessoa.
-
-### 4. Gerar o relatório
-
-```bash
-$ lethe report tests/fixtures/exemplo.csv \
-    --qi codigo_postal --qi idade_faixa --sensivel diagnostico \
-    -o relatorio.html
-Relatório escrito em: relatorio.html
-```
-
-O relatório (HTML, em PT-PT) junta a deteção e o risco, com os mesmos
-avisos de enquadramento acima. Nunca mostra valores reais das colunas —
-só contagens, nomes de colunas e métricas agregadas.
-
-## Referência de comandos
-
-| Comando | O que faz |
-|---|---|
-| `lethe scan FICHEIRO` | Sugere colunas candidatas a NIF, IBAN, e-mail ou telefone |
-| `lethe pseudonymize FICHEIRO --col nome:TIPO -o SAIDA` | Pseudonimiza as colunas indicadas (NIF, IBAN, EMAIL, TELEFONE) |
-| `lethe risk FICHEIRO --qi COL [--qi COL ...] [--sensivel COL]` | Calcula k-anonimato e, opcionalmente, l-diversity |
-| `lethe report FICHEIRO [--qi ... --sensivel ...] -o relatorio.html` | Gera o relatório HTML combinando os dois acima |
-
-## Como lida com CSVs portugueses
-
-Deteta automaticamente o separador (`;` é comum em exportações do Excel
-PT-PT, mas `,` também funciona) e tenta várias codificações por ordem
-(`utf-8-sig`, `cp1252`, `latin-1`) até conseguir ler o ficheiro sem erros.
-Todas as colunas são lidas como texto, nunca como número, para não perder
-zeros à esquerda em códigos postais, NIFs ou IBANs.
-
-## O que não faz (ainda, ou de todo)
-
-- **Não deteta nomes nem moradas em texto livre.** Isso precisa de
-  reconhecimento de entidades (ex.: Presidio + spaCy), fora do âmbito
-  desta fase.
-- **Não gera pseudónimos com formato válido** (um NIF sintético que passe
-  o próprio validador de NIF). Foi uma escolha deliberada — ver acima.
-- **Não junta várias tabelas automaticamente.**
-- **Não tem interface gráfica.**
-- **Nunca regista nem imprime os valores originais** — nem no relatório,
-  nem nos logs.
-
-## Licença
-
-MIT — ver [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The bundled font, Atkinson Hyperlegible Next, is under the [SIL Open Font License](docs/fontes/OFL.txt).

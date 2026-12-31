@@ -1,0 +1,505 @@
+/* LETHE — página para ficheiros próprios.
+   Tudo o que se vê sai do objeto estado. Do ficheiro só chegam ao ecrã e ao relatório
+   nomes de colunas e contagens: cruzar pessoas reais mostra quantas, nunca quem. */
+(function () {
+  'use strict';
+
+  const G = window.LetheGeneralizar;
+  const N = window.LetheAnalise;
+  const Csv = window.LetheCsv;
+  const { criar, tabelaComparacao } = window.LetheDom;
+  const PAPEIS = ['direto', 'qi', 'sensivel', 'outro', 'retirar'];
+  const ATAQUES = ['isolar', 'ligar', 'inferir'];
+
+  const estado = {
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, minimo: 1, tirarUnicos: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+  };
+
+  const el = (id) => document.getElementById(id);
+  const t = (chave) => {
+    const proprio = window.LetheTextosPagina[estado.idioma][chave];
+    return proprio !== undefined ? proprio : window.LetheTextos[estado.idioma][chave];
+  };
+  const percentagem = (v) => new Intl.NumberFormat(t('lang'), { style: 'percent', maximumFractionDigits: 0, roundingMode: 'floor' }).format(v);
+  const enumerar = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} ${t('e')} ${nomes.at(-1)}`);
+
+  // ---------- leitura ----------
+
+  async function resumoSha(bytes) {
+    const h = await crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Devolve o ficheiro lido, ou { erro } com uma função que dá a mensagem na língua atual.
+  async function ler(nome, bytes) {
+    const excel = /\.xls[xm]$/i.test(nome);
+    if (!excel && !/\.(csv|txt)$/i.test(nome)) return { erro: () => t('erro_tipo') };
+    let lido;
+    let folha = null;
+    try {
+      if (excel) {
+        const x = await window.LetheXlsx.ler(bytes);
+        folha = x.folhas > 1 ? x.folha : null;
+        lido = { ...Csv.tabelaDeMatriz(x.matriz), delimitador: ';' };
+      } else lido = Csv.lerCsvDeArrayBuffer(bytes);
+    } catch (e) {
+      if (e.codigo === 'repetidas') return { erro: () => t('erro_repetidas')(e.colunas.join(', ')) };
+      if (e.codigo === 'sem_nome') return { erro: () => t('erro_sem_nome') };
+      return { erro: () => t(excel ? 'erro_excel' : 'erro_leitura') };
+    }
+    if (!lido.headers.length || !lido.rows.length) return { erro: () => t('erro_vazio') };
+    return { nome, folha, cabecalhos: lido.headers, linhas: lido.rows, delimitador: lido.delimitador, sha: await resumoSha(bytes) };
+  }
+
+  const descrever = (f) => [t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length), f.folha ? t('folha_lida')(f.folha) : ''].join(' ').trim();
+
+  function limparLista() {
+    Object.assign(estado, { lista: null, mapa: {}, mensagemLista: null });
+    el('lista').value = '';
+  }
+
+  // Só conta o último ficheiro pedido: o exemplo inicial nunca pode tapar o de quem usa.
+  let pedido = 0;
+
+  function usarFicheiro(f) {
+    limparLista();
+    el('legitimo').checked = false;
+    el('chave').value = '';
+    el('tapar').checked = true;
+    Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, atacado: false, exemplo: false });
+    estado.colunas = f.erro ? [] : N.classificar(f.cabecalhos, f.linhas);
+    estado.mensagem = f.erro || (() => descrever(f));
+    el('estado-ficheiro').classList.toggle('erro', Boolean(f.erro));
+    avisar('preparar-aviso', '');
+    avisar('guardar-aviso', '');
+    desenhar();
+  }
+
+  function usarLista(f) {
+    estado.lista = f.erro ? null : f;
+    estado.mapa = {};
+    if (!f.erro) {
+      // Só liga sozinho o que tem o mesmo nome; o resto é escolha de quem testa.
+      for (const c of estado.colunas) if (f.cabecalhos.includes(c.coluna)) estado.mapa[c.coluna] = c.coluna;
+    }
+    estado.mensagemLista = f.erro || (() => descrever(f));
+    el('estado-lista').classList.toggle('erro', Boolean(f.erro));
+    desenhar();
+  }
+
+  async function usarExemplo() {
+    const meu = ++pedido;
+    const { hospital, clube } = window.LetheExemplo;
+    const comoFicheiro = async (nome, linhas) => {
+      const bytes = new TextEncoder().encode(Csv.paraCsv(Object.keys(linhas[0]), linhas, ';'));
+      return ler(nome, bytes.buffer);
+    };
+    const [a, b] = [await comoFicheiro(t('exemplo_nome'), hospital), await comoFicheiro(t('exemplo_lista'), clube)];
+    if (meu !== pedido) return;
+    usarFicheiro(a);
+    Object.assign(estado, { exemplo: true, atacado: true, mensagem: () => t('exemplo_ativo')(hospital.length) });
+    el('legitimo').checked = true;
+    usarLista(b);
+  }
+
+  // ---------- cálculo ----------
+
+  const auxiliar = () => (estado.lista ? { linhas: estado.lista.linhas, mapa: estado.mapa } : null);
+
+  function calcular(original) {
+    const colunas = original ? estado.colunas.map((c) => ({ ...c, nivel: 'original' })) : estado.colunas;
+    return N.analisar(original ? estado.ficheiro.linhas : estado.linhas, {
+      colunas,
+      minimo: original ? 1 : estado.minimo,
+      tirarUnicos: !original && estado.tirarUnicos,
+      auxiliar: auxiliar(),
+    });
+  }
+
+  function linhasComparacao(o, r) {
+    return [
+      [t('linha_isolar'), o.isolar.unicas, r.isolar.unicas, r.isolar.estado],
+      [t('linha_isolar_todas'), o.isolarTodas.unicas, r.isolarTodas.unicas, r.isolarTodas.estado],
+      [t('linha_ligar'), o.ligar.ligacoes.length, r.ligar.ligacoes.length, r.ligar.estado],
+      [t('linha_inferir'), o.inferir.reveladas, r.inferir.reveladas, r.inferir.estado],
+    ].map(([rotulo, a, d, e]) => (e === 'nao_testado' ? [rotulo, '–', '–', t(e), e] : [rotulo, a, d, t(e), e]));
+  }
+
+  function linhasUtilidade(o, r) {
+    return [
+      [t('linha_registos'), estado.ficheiro.linhas.length, r.mantidos.length],
+      ...estado.colunas.filter((c) => c.papel === 'qi').map((c) => [t('linha_valores')(c.coluna), o.distintos[c.coluna], r.distintos[c.coluna]]),
+    ];
+  }
+
+  // ---------- desenho ----------
+
+  function avisar(id, texto) { el(id).textContent = texto; }
+
+  function escolha(id, rotulo, opcoes, valor, aoMudar) {
+    const s = criar('select');
+    s.id = id;
+    if (rotulo) s.setAttribute('aria-label', rotulo);
+    for (const [v, texto] of opcoes) {
+      const o = criar('option', '', texto);
+      o.value = v;
+      s.append(o);
+    }
+    s.value = valor;
+    s.addEventListener('change', () => aoMudar(s.value));
+    return s;
+  }
+
+  function desenharTratamento(celula, c, i) {
+    const nome = (chave) => t('rotulo_de')(t(chave), c.coluna);
+    if (c.papel === 'direto') {
+      celula.replaceChildren(escolha(`tratamento-${i}`, nome('c_tratar'),
+        ['retirar', 'pseudonimizar'].map((x) => [x, t(`tratamento_${x}`)]), c.tratamento, (v) => { c.tratamento = v; atualizar(); }));
+    } else if (c.papel === 'qi') {
+      celula.replaceChildren(escolha(`tipo-${i}`, nome('c_tratar'),
+        Object.keys(G.NIVEIS).map((x) => [x, t(`tipo_${x}`)]), c.tipo, (v) => { c.tipo = v; c.nivel = 'original'; atualizar(); }));
+    } else celula.replaceChildren();
+  }
+
+  function desenharColunas() {
+    const cab = criar('tr');
+    for (const chave of ['c_coluna', 'c_detetado', 'c_papel', 'c_tratar']) {
+      const th = criar('th', '', t(chave));
+      th.scope = 'col';
+      cab.append(th);
+    }
+    const thead = criar('thead');
+    thead.append(cab);
+    const tbody = criar('tbody');
+    estado.colunas.forEach((c, i) => {
+      const tr = criar('tr');
+      const th = criar('th', '', c.coluna || '-');
+      th.scope = 'row';
+      const d = c.detecao;
+      const tdPapel = criar('td');
+      const tdTratar = criar('td');
+      const papel = escolha(`papel-${i}`, t('rotulo_de')(t('c_papel'), c.coluna), PAPEIS.map((p) => [p, t(`papel_${p}`)]), c.papel, (v) => {
+        c.papel = v;
+        c.nivel = 'original';
+        desenharTratamento(tdTratar, c, i);
+        atualizar();
+      });
+      papel.className = 'papel';
+      tdPapel.append(papel);
+      desenharTratamento(tdTratar, c, i);
+      tr.append(th, criar('td', 'detetado', d ? t('detetado')(d.tipo, percentagem(d.confianca)) : t('detetado_nada')), tdPapel, tdTratar);
+      tbody.append(tr);
+    });
+    el('colunas').replaceChildren(thead, tbody);
+  }
+
+  function desenharMapa() {
+    const caixa = el('mapa');
+    const qis = estado.colunas.map((c, i) => [c, i]).filter(([c]) => c.papel === 'qi');
+    caixa.hidden = !estado.lista || !qis.length;
+    if (caixa.hidden) return;
+    caixa.replaceChildren(criar('legend', '', t('mapa_titulo')), ...qis.map(([c, i]) => {
+      const div = criar('div');
+      const rotulo = criar('label', '', c.coluna);
+      rotulo.htmlFor = `mapa-${i}`;
+      div.append(rotulo, escolha(`mapa-${i}`, '', [['', t('mapa_nenhuma')], ...estado.lista.cabecalhos.map((h) => [h, h])],
+        estado.mapa[c.coluna] || '', (v) => { estado.mapa[c.coluna] = v; atualizar(); }));
+      return div;
+    }));
+  }
+
+  function desenharNiveis() {
+    el('niveis').replaceChildren(...estado.colunas.flatMap((c, i) => {
+      if (c.papel !== 'qi') return [];
+      const rotulo = criar('label', '', c.coluna);
+      rotulo.htmlFor = `nivel-${i}`;
+      return [rotulo, escolha(`nivel-${i}`, '', G.NIVEIS[c.tipo].map((n) => [n, t(n === 'removida' ? 'op_removida' : `op_${c.tipo}_${n}`)]),
+        c.nivel, (v) => { c.nivel = v; avisar('sugestao', ''); desenharResultados(); })];
+    }));
+  }
+
+  function desenharAtaque(id, estadoAtaque, valor, testadas, unidade, explica, extra) {
+    const texto = criar('div', 'ataque-texto');
+    const v = criar('p', 'veredito', t(estadoAtaque));
+    v.dataset.estado = estadoAtaque;
+    texto.append(criar('h2', '', t(`${id}_titulo`)), v);
+    const testado = estadoAtaque !== 'nao_testado';
+    if (testado) {
+      const m = criar('p', 'medida');
+      m.append(criar('span', 'valor', String(valor)), ` ${t(unidade)(testadas)}`);
+      texto.append(m);
+    }
+    texto.append(criar('p', 'explica', explica), criar('p', 'extra', testado ? extra : ''));
+
+    const prova = criar('div', 'prova');
+    const regua = criar('div', testado ? 'regua' : 'regua sem-teste');
+    regua.setAttribute('aria-hidden', 'true');
+    // Um só registo apanhado tem de se ver, mesmo que seja menos de 1%.
+    const cheios = testado ? Math.ceil((valor / testadas) * 100) : 0;
+    for (let i = 0; i < 100; i++) regua.append(criar('i', i < cheios ? 'apanhado' : ''));
+    prova.append(regua, criar('p', 'legenda', testado ? t('regua') : ''));
+    el(id).replaceChildren(texto, prova);
+  }
+
+  function desenharResultados() {
+    const visivel = estado.atacado && estado.ficheiro && estado.colunas.some((c) => c.papel === 'qi');
+    el('resultados').hidden = !visivel;
+    if (!visivel) return;
+    const o = calcular(true);
+    const r = calcular(false);
+    const vazio = r.mantidos.length === 0;
+    const diretos = estado.colunas.filter((c) => c.papel === 'direto').map((c) => c.coluna);
+    avisar('diretos', diretos.length ? t('diretos')(diretos.length, enumerar(diretos)) : '');
+
+    const qis = estado.colunas.filter((c) => c.papel === 'qi' && c.nivel !== 'removida').map((c) => c.coluna);
+    const explicaIsolar = r.isolar.unicas ? t('isolar_mau')(enumerar(qis)) : t(r.isolarTodas.unicas ? 'isolar_todas_mau' : 'isolar_bom');
+    const extraIsolar = [t('isolar_mais')(r.isolar.k, r.isolarTodas.unicas), r.isolar.excluidas ? t('fora')(r.isolar.excluidas) : ''].join(' ').trim();
+    // Quando só o conjunto de todas as colunas isola, é esse o número que interessa mostrar.
+    const unicas = r.isolar.unicas || r.isolarTodas.unicas;
+    desenharAtaque('isolar', r.estadoIsolar, unicas, r.isolar.testadas, 'unidade_unicos',
+      r.estadoIsolar === 'nao_testado' ? t('nada_testado') : explicaIsolar, extraIsolar);
+
+    const n = r.ligar.ligacoes.length;
+    desenharAtaque('ligar', r.ligar.estado, n, r.ligar.testadas, 'unidade_ligados',
+      r.ligar.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'ligar_falta')
+        : n ? t('ligar_mau')(enumerar(qis.filter((c) => estado.mapa[c]))) : t('ligar_bom'), t('ligar_mais'));
+
+    desenharAtaque('inferir', r.inferir.estado, r.inferir.reveladas, r.inferir.testadas, 'unidade_expostos',
+      r.inferir.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'inferir_falta')
+        : r.inferir.reveladas ? t('inferir_mau')(r.inferir.coluna) : t('inferir_bom'), '');
+
+    tabelaComparacao(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], linhasComparacao(o, r));
+    tabelaComparacao(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], linhasUtilidade(o, r));
+
+    el('c-unicos').checked = estado.tirarUnicos;
+    el('c-minimo').value = String(estado.minimo);
+    const minimo = t('minimo_valor')(estado.minimo);
+    el('v-minimo').textContent = minimo;
+    el('c-minimo').setAttribute('aria-valuetext', minimo);
+    el('chave-area').hidden = !paraPseudonimizar().length;
+    const estados = { isolar: r.estadoIsolar, ligar: r.ligar.estado, inferir: r.inferir.estado };
+    avisar('anuncio', ATAQUES.map((id) => `${t(`${id}_titulo`)} ${t(estados[id])}.`).join(' '));
+  }
+
+  // Guarda em estado.linhas o ficheiro como vai sair: com ou sem os dados tapados no texto.
+  function procurarTexto() {
+    if (!estado.ficheiro) return;
+    estado.achados = window.LetheTextoLivre.procurar(estado.ficheiro.linhas, estado.colunas);
+    const nomes = estado.achados.map((a) => a.coluna);
+    estado.linhas = nomes.length && el('tapar').checked ? window.LetheTextoLivre.tapar(estado.ficheiro.linhas, nomes) : estado.ficheiro.linhas;
+    el('texto-livre').hidden = !nomes.length;
+    avisar('texto-achados', nomes.length ? t('texto_achados')(estado.achados.map(descreverAchado).join('; ')) : '');
+  }
+
+  function descreverAchado({ coluna, contagens }) {
+    return `${coluna} (${enumerar(Object.entries(contagens).map(([tipo, n]) => t('achado')(tipo, n)))})`;
+  }
+
+  function desenharImportante() {
+    const anterior = el('importante')?.value || '';
+    const qis = estado.colunas.filter((c) => c.papel === 'qi').map((c) => c.coluna);
+    el('importante-area').hidden = qis.length < 2;
+    el('importante-campo').replaceChildren(escolha('importante', '', [['', t('importante_nenhuma')], ...qis.map((c) => [c, c])],
+      qis.includes(anterior) ? anterior : '', () => avisar('sugestao', '')));
+  }
+
+  function desenharExposicao() {
+    const qis = estado.colunas.filter((c) => c.papel === 'qi');
+    el('exposicao').hidden = qis.length < 2;
+    if (qis.length < 2) return;
+    tabelaComparacao(el('exposicao'), t('exposicao_titulo'), ['', t('exposicao_com'), t('exposicao_sem')],
+      window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas).map((x) => [x.coluna, x.antes, x.sem]));
+  }
+
+  async function sugerir() {
+    const botao = el('sugerir');
+    const { ficheiro } = estado;
+    const versao = JSON.stringify([estado.colunas, estado.mapa]);
+    botao.disabled = true;
+    avisar('sugestao', t('sugerir_procura'));
+    await new Promise((r) => setTimeout(r, 30)); // deixa aparecer a mensagem
+    let s;
+    try {
+      s = await window.LetheSugerir.sugerir(estado.linhas, { colunas: estado.colunas, auxiliar: auxiliar(), importante: el('importante')?.value });
+    } finally {
+      botao.disabled = false;
+    }
+    // Se entretanto mudaram o ficheiro ou as colunas, esta resposta já não serve.
+    if (ficheiro !== estado.ficheiro || versao !== JSON.stringify([estado.colunas, estado.mapa])) return avisar('sugestao', '');
+    if (s.resultado !== 'nada') {
+      estado.colunas.forEach((c) => { if (c.papel === 'qi') c.nivel = s.niveis[c.coluna]; });
+      estado.minimo = s.minimo;
+      estado.tirarUnicos = s.tirarUnicos;
+      atualizar();
+    }
+    const chave = { resiste: s.completa === false ? 'sugerir_resiste_tempo' : 'sugerir_resiste', ja_resiste: 'sugerir_ja', nada: s.completa ? 'sugerir_nada' : 'sugerir_nada_tempo' }[s.resultado];
+    avisar('sugestao', chave ? t(chave) : s.culpadas.length ? t('sugerir_parcial')(enumerar(s.culpadas)) : t('sugerir_parcial_juntas'));
+    return botao.focus({ preventScroll: true });
+  }
+
+  // Depois de mudar colunas ou lista. A tabela de colunas não se refaz, para não tirar o foco.
+  function atualizar() {
+    avisar('preparar-aviso', '');
+    avisar('guardar-aviso', '');
+    avisar('sugestao', '');
+    procurarTexto();
+    desenharMapa();
+    desenharNiveis();
+    desenharExposicao();
+    desenharImportante();
+    desenharResultados();
+  }
+
+  function desenhar() {
+    document.documentElement.lang = t('lang');
+    document.title = t('pagina_titulo');
+    for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+    // Quem está a ler em inglês continua em inglês ao mudar de página.
+    for (const l of document.querySelectorAll('a[href*=".html"]')) l.search = estado.idioma === 'en' ? '?lang=en' : '';
+    el('idioma').textContent = t('idioma');
+    el('chave-mostrar').textContent = t(el('chave').type === 'password' ? 'chave_mostrar' : 'chave_ocultar');
+    el('limites').replaceChildren(...t('limites').map((x) => criar('li', '', x)));
+    avisar('estado-ficheiro', estado.mensagem ? estado.mensagem() : '');
+    avisar('estado-lista', estado.mensagemLista ? estado.mensagemLista() : '');
+    el('preparar').hidden = !estado.ficheiro;
+    el('exemplo').hidden = estado.exemplo;
+    el('lista').disabled = !el('legitimo').checked;
+    desenharColunas();
+    atualizar();
+  }
+
+  // ---------- guardar ----------
+
+  const paraPseudonimizar = () => estado.colunas.filter((c) => c.papel === 'direto' && c.tratamento === 'pseudonimizar');
+  const nomeBase = () => estado.ficheiro.nome.replace(/\.[^.]+$/, '');
+
+  async function descarregar(nome, conteudo, tipo) {
+    let ok = false;
+    try { ok = await window.LetheDescarregar.texto(nome, conteudo, tipo); } catch (e) { ok = false; }
+    avisar('guardar-aviso', ok ? t('guardado')(nome) : t('nao_guardado'));
+  }
+
+  async function guardarCsv() {
+    const { mantidos } = calcular(false);
+    if (!mantidos.length) return avisar('guardar-aviso', t('vazio_guardar'));
+    const chave = el('chave').value;
+    if (paraPseudonimizar().length && !chave) {
+      avisar('guardar-aviso', t('chave_falta'));
+      return el('chave').focus();
+    }
+    const pseudonimos = {};
+    for (const c of paraPseudonimizar()) {
+      const valores = estado.ficheiro.linhas.map((l) => l[c.coluna]);
+      const r = await window.LetheCrypto.pseudonimizarColuna(window.LetheCrypto.paraBytes(chave), valores, c.detecao ? c.detecao.tipo : 'ID');
+      pseudonimos[c.coluna] = r.valores;
+    }
+    const { headers, rows } = N.exportar(estado.linhas, estado.colunas, mantidos, pseudonimos);
+    const seguro = Csv.neutralizarFormula;
+    const linhas = rows.map((l) => Object.fromEntries(headers.map((h) => [seguro(h), seguro(l[h])])));
+    return descarregar(`${nomeBase()}${t('sufixo_csv')}.csv`, Csv.paraCsv(headers.map(seguro), linhas, estado.ficheiro.delimitador), 'text/csv');
+  }
+
+  function tratamentoFinal(c) {
+    if (c.papel === 'retirar' || (c.papel === 'direto' && c.tratamento === 'retirar') || c.nivel === 'removida') return t('rel_sai');
+    if (c.papel === 'direto') return t('tratamento_pseudonimizar');
+    if (c.papel === 'qi' && c.nivel !== 'original') return t(`op_${c.tipo}_${c.nivel}`);
+    return t('rel_fica');
+  }
+
+  function guardarRelatorio() {
+    const o = calcular(true);
+    const r = calcular(false);
+    const criterios = ['rel_par_isolar', 'rel_par_isolar', 'rel_par_ligar', 'rel_par_inferir'];
+    const html = window.LetheRelatorio.gerar({
+      nome: estado.ficheiro.nome,
+      sha: estado.ficheiro.sha,
+      registos: estado.ficheiro.linhas.length,
+      lista: estado.lista,
+      data: new Intl.DateTimeFormat(t('lang'), { dateStyle: 'long', timeStyle: 'short' }).format(new Date()),
+      colunas: estado.colunas.map((c) => [c.coluna, t(`papel_${c.papel}`), tratamentoFinal(c)]),
+      resultados: linhasComparacao(o, r).map(([a, b, c, d], i) => [a, b, c, d, t(criterios[i])]),
+      utilidade: linhasUtilidade(o, r),
+      minimo: t('minimo_valor')(estado.minimo),
+      unicos: t(estado.tirarUnicos ? 'rel_sim' : 'rel_nao'),
+      fora: r.isolar.excluidas,
+      texto: estado.achados.length
+        ? `${estado.achados.map(descreverAchado).join('; ')}. ${t(el('tapar').checked ? 'rel_texto_tapado' : 'rel_texto_fica')}`
+        : t('rel_texto_nada'),
+    }, t);
+    return descarregar(`${nomeBase()}${t('sufixo_relatorio')}.html`, html, 'text/html');
+  }
+
+  // ---------- ações ----------
+
+  async function abrirFicheiro(f) {
+    if (!f) return;
+    const meu = ++pedido;
+    const lido = await ler(f.name, await f.arrayBuffer());
+    if (meu === pedido) usarFicheiro(lido);
+  }
+
+  async function abrirLista(f) {
+    if (!f) return;
+    const dono = estado.ficheiro;
+    const lido = await ler(f.name, await f.arrayBuffer());
+    if (dono === estado.ficheiro) usarLista(lido);
+  }
+
+  el('ficheiro').addEventListener('change', () => abrirFicheiro(el('ficheiro').files[0]));
+  // Permite voltar a escolher o mesmo ficheiro depois de o corrigir.
+  el('ficheiro').addEventListener('click', () => { el('ficheiro').value = ''; });
+  el('lista').addEventListener('change', () => abrirLista(el('lista').files[0]));
+  el('exemplo').addEventListener('click', usarExemplo);
+  el('legitimo').addEventListener('change', () => {
+    if (!el('legitimo').checked) limparLista();
+    desenhar();
+  });
+  const zona = el('largar');
+  zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('por-cima'); });
+  zona.addEventListener('dragleave', () => zona.classList.remove('por-cima'));
+  zona.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zona.classList.remove('por-cima');
+    abrirFicheiro(e.dataTransfer.files[0]);
+  });
+  el('atacar').addEventListener('click', () => {
+    if (!estado.colunas.some((c) => c.papel === 'qi')) return avisar('preparar-aviso', t('aviso_sem_qi'));
+    estado.atacado = true;
+    atualizar();
+    return el('resultados').scrollIntoView();
+  });
+  el('idioma').addEventListener('click', () => {
+    estado.idioma = estado.idioma === 'pt' ? 'en' : 'pt';
+    desenhar();
+  });
+  el('c-minimo').addEventListener('input', () => { el('v-minimo').textContent = t('minimo_valor')(Number(el('c-minimo').value)); });
+  el('c-minimo').addEventListener('change', () => { estado.minimo = Number(el('c-minimo').value); avisar('sugestao', ''); desenharResultados(); });
+  el('c-unicos').addEventListener('change', () => { estado.tirarUnicos = el('c-unicos').checked; avisar('sugestao', ''); desenharResultados(); });
+  el('sugerir').addEventListener('click', sugerir);
+  el('tapar').addEventListener('change', atualizar);
+  el('repor').addEventListener('click', () => {
+    estado.minimo = 1;
+    estado.tirarUnicos = false;
+    estado.colunas.forEach((c) => { c.nivel = 'original'; });
+    atualizar();
+  });
+  el('chave-mostrar').addEventListener('click', () => {
+    el('chave').type = el('chave').type === 'password' ? 'text' : 'password';
+    el('chave-mostrar').textContent = t(el('chave').type === 'password' ? 'chave_mostrar' : 'chave_ocultar');
+  });
+  el('chave-gerar').addEventListener('click', () => { el('chave').value = window.LetheCrypto.gerarChaveAleatoria(); });
+  el('chave-copiar').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(el('chave').value);
+      avisar('guardar-aviso', t('chave_copiada'));
+    } catch (e) {
+      avisar('guardar-aviso', t('chave_nao_copiada'));
+    }
+  });
+  el('guardar-csv').addEventListener('click', guardarCsv);
+  el('guardar-relatorio').addEventListener('click', guardarRelatorio);
+
+  if (new URLSearchParams(location.search).get('lang') === 'en') estado.idioma = 'en';
+  desenhar();
+  usarExemplo();
+})();

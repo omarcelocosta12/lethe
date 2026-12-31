@@ -20,7 +20,7 @@ dependencies = [
 lethe = "lethe.cli:app"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "openpyxl>=3.1"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lethe"]

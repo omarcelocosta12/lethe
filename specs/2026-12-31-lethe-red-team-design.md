@@ -1,6 +1,6 @@
 # LETHE Red Team: especificação
 
-Data: 2026-12-31. Tamanho: projeto. Estado: à espera de aprovação do Marcelo.
+Data: 2026-12-31. Tamanho: projeto. Estado: implementada. É o desenho inicial, por isso alguns pormenores mudaram no código final.
 
 Marcação usada: **[M]** decidido ou aprovado pelo Marcelo; **[P]** proposta de quem escreveu, a corrigir se não servir.
 
@@ -8,11 +8,10 @@ Marcação usada: **[M]** decidido ou aprovado pelo Marcelo; **[P]** proposta de
 
 Uma página que ataca um CSV "anonimizado" e mostra se ainda dá para chegar às pessoas. **[M]**
 
-- **Para quê:** peça principal do portfolio no GitHub, para recrutadores de segurança e proteção de dados, e útil com clientes. **[M]**
-- **Vagas-alvo:** GRC e privacidade. **[P]**
-- **O que tem de provar:** que o autor sabe atacar, medir, corrigir e explicar em termos de RGPD.
+- **Para quê:** mostrar o problema a quem trabalha em segurança e proteção de dados, e servir de primeira triagem de um ficheiro. **[M]**
+- **O que tem de fazer:** atacar, medir, corrigir e explicar em termos de RGPD.
 
-**Sucesso:** alguém que nunca viu o projeto abre o link, carrega num botão e percebe o problema em menos de 60 segundos. Depois encontra no repositório testes, limites e método que aguentam perguntas numa entrevista.
+**Sucesso:** alguém que nunca viu o projeto abre o link, carrega num botão e percebe o problema em menos de 60 segundos. Depois encontra no repositório testes, limites e método que aguentam perguntas exigentes.
 
 ## 2. Objetivos e limites
 
@@ -89,7 +88,7 @@ LETHE Red Team
 5. **Corrigir.** Cada controlo volta a correr os três ataques.
 6. **Relatório.** Descarrega o ficheiro.
 
-Funciona em telemóvel (360 px), por teclado e com contraste AA. Texto em português de Portugal, com botão para inglês **[P]**: um recrutador internacional tem de perceber a demo. Os textos ficam todos num só ficheiro.
+Funciona em telemóvel (360 px), por teclado e com contraste AA. Texto em português de Portugal, com botão para inglês **[P]**: quem não lê português tem de perceber a demo. Os textos ficam todos num só ficheiro.
 
 ## 6. Regras contra mau uso
 
@@ -191,12 +190,12 @@ Sem framework e sem passo de compilação, como o resto do LETHE.
 - **Desempenho:** 10 000 linhas em menos de 2 segundos num portátil comum.
 - GitHub Actions corre os testes de Python e JS em cada envio.
 
-## 12. O que o repositório mostra a um recrutador
+## 12. Documentação
 
 - **README**, em inglês com versão portuguesa: GIF de 20 segundos, link da demo, o problema em três frases, como funciona e limites.
 - **`METODO.md`**: fórmulas, ligação aos parágrafos do CEPD e comparação honesta com ARX, Anonymeter e howunique (verificar cada um antes de escrever).
-- **`AMEACAS.md`**: quem ataca, o que sabe e o que fica fora.
-- **Caso de estudo** de uma página: "Como identifiquei N de 500 pacientes fictícios sem nomes".
+- **`AMEACAS.md`** (por fazer): quem ataca, o que sabe e o que fica fora.
+- **Caso de estudo** de uma página (por fazer): "Como identifiquei N de 500 pacientes fictícios sem nomes".
 
 ## 13. Ordem de entrega
 
@@ -206,8 +205,6 @@ Sem framework e sem passo de compilação, como o resto do LETHE.
 4. Correções da secção 10, documentação e publicação.
 
 O ponto 2 já é mostrável sozinho.
-
-**Só o Marcelo pode fazer ou autorizar:** tornar o repositório público e ativar o GitHub Pages. Está privado, e em 31/12/2026 o link da demo que está no README não abriu.
 
 ## 14. Fica ao critério de quem constrói
 

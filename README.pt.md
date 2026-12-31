@@ -20,7 +20,7 @@ Um hospital fictício quer partilhar 500 registos e apagou os nomes. Ficaram a d
 | **Ligar** | Outra lista devolve os nomes? | **199** registos, com a lista de sócios de um clube |
 | **Inferir** | O grupo conta o segredo? | 6 pessoas num grupo em que todas têm diabetes |
 
-Reduzir a data ao ano e o código postal a 4 dígitos ainda deixa **62** registos ligados a um nome, mas só **25** ao nome certo. A correção recomendada resiste aos três ataques e mantém os 500 registos. Em troca, perde o código postal e só fica a década de nascimento.
+Reduzir a data ao ano e o código postal a 4 dígitos ainda deixa **62** registos ligados a um nome, mas só **25** ao nome certo. A correção recomendada na demo, escolhida à mão, resiste aos três ataques e mantém os 500 registos. Em troca, perde o código postal e só fica a década de nascimento. Não é a única opção: para o mesmo ficheiro, o LETHE sugere retirar a data de nascimento e manter 4 dígitos do código postal, o que perde um pouco menos de detalhe, pela medida que usa.
 
 Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anonimização](https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf), versão 1.0, um rascunho de julho de 2026.
 
@@ -45,7 +45,7 @@ As páginas correm no browser e o comando corre no teu computador. Nenhum fichei
 
 - O k-anonimato e a l-diversidade em JavaScript dão os mesmos valores que o [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) em 50 conjuntos de dados aleatórios.
 - As duas páginas são testadas num browser real, incluindo que não fazem pedidos de rede depois de carregar.
-- Um teste de força bruta confirma que nenhuma correção mais leve servia no exemplo.
+- Um teste de força bruta confirma que, no exemplo, nenhuma das correções que o LETHE sabe fazer perde menos detalhe do que a sugerida e resiste aos ataques. Isto vale para a sugestão do LETHE, não para a correção escolhida à mão na demo.
 - O CSV descarregado é contado outra vez com o pandas e tem de bater certo com o que a página disse.
 - Os números acima são verificados por um teste: se o código mudar e eles não, o teste falha.
 

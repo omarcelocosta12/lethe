@@ -20,7 +20,7 @@ A fictional hospital wants to share 500 records and deleted the names. Date of b
 | **Link** | Does another list bring the names back? | **199** records, using a sports club's member list |
 | **Infer** | Does the group give it away? | 6 people in a group where everyone has diabetes |
 
-Cutting the date to the year and the postcode to 4 digits still leaves **62** records linked to a name, but only **25** to the right one. The recommended fix withstands all three attacks and keeps all 500 records. The price is losing the postcode and keeping only the decade of birth.
+Cutting the date to the year and the postcode to 4 digits still leaves **62** records linked to a name, but only **25** to the right one. The fix recommended in the demo, chosen by hand, withstands all three attacks and keeps all 500 records. The price is losing the postcode and keeping only the decade of birth. It is not the only option: on the same file, LETHE suggests removing the date of birth and keeping 4 digits of the postcode, which loses slightly less detail by its own measure.
 
 The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation](https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf), version 1.0, a draft from July 2026.
 
@@ -57,7 +57,7 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 
 - k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
 - Both pages are tested in a real browser, including that they make no network requests once loaded.
-- A brute-force test checks that no lighter fix would have worked on the example.
+- A brute-force test checks that, on the example, none of the fixes LETHE can make loses less detail than the one it suggests and still withstands the attacks. This covers LETHE's suggestion, not the fix chosen by hand for the demo.
 - The CSV you download is counted again with pandas and has to match what the page said.
 - A test checks the figures above: if the code changes and they do not, it fails.
 

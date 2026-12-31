@@ -206,3 +206,7 @@ footer.rodape {
   color: var(--texto-suave);
   text-align: center;
 }
+
+.ajuda { margin-top: 0; color: var(--texto-suave); font-size: .92rem; }
+.ajuda-chave { margin-top: 1rem; }
+#risco-resultado { display: none; }

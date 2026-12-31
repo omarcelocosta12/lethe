@@ -2,6 +2,8 @@
 
 [English](README.md) | **Português**
 
+[![Testes](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml/badge.svg)](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml)
+
 **Tirámos os nomes. Está anónimo?** O LETHE ataca um ficheiro "anonimizado", mostra quem ainda dá para identificar e ajuda a corrigi-lo.
 
 ![O ataque devolve os nomes a um ficheiro de hospital fictício, e a correção volta a tapá-los](docs/img/demo-pt.gif)
@@ -30,7 +32,7 @@ Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anon
 | **LETHE** ([`docs/index.html`](docs/index.html)) | Carregas um CSV teu: deteta dados pessoais, mede o risco, pseudonimiza e gera um relatório |
 | **LETHE no terminal** ([`src/lethe`](src/lethe)) | O mesmo que a página LETHE, para automatizar |
 
-As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado.
+As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser impedir que os scripts destas páginas enviem dados.
 
 ## Como sei que os cálculos estão certos
 
@@ -185,6 +187,10 @@ zeros à esquerda em códigos postais, NIFs ou IBANs.
 - **Não junta várias tabelas automaticamente.**
 - **Nunca regista nem imprime os valores originais** — nem no relatório,
   nem nos logs.
+
+## Como foi feito
+
+Fiz este projeto com o Claude, o assistente de IA da Anthropic, que escreveu a maior parte do código. Eu defini o objetivo, escolhi o caminho e aprovei o desenho. A [especificação e o plano](specs/) estão no repositório.
 
 ## Licença
 

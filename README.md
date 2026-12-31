@@ -2,6 +2,8 @@
 
 **English** | [Português](README.pt.md)
 
+[![Tests](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml/badge.svg)](https://github.com/omarcelocosta12/lethe/actions/workflows/testes.yml)
+
 **We removed the names. Is it anonymous?** LETHE attacks an "anonymised" file, shows who can still be identified, and helps you fix it.
 
 ![The attack brings the names back to a fictional hospital file, and the fix covers them again](docs/img/demo-en.gif)
@@ -30,7 +32,7 @@ The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation
 | **LETHE** ([`docs/index.html`](docs/index.html)) | Load your own CSV: find personal data, measure risk, pseudonymise it with HMAC, and get a report. In Portuguese |
 | **LETHE command line** ([`src/lethe`](src/lethe)) | The same as the LETHE page, for automation. In Portuguese |
 
-The pages run in the browser and the command runs on your machine. No file is sent anywhere.
+The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block scripts on these pages from sending data.
 
 ## Command line
 
@@ -64,6 +66,10 @@ node --test "tests/js/*.test.js"
 - **It is not the first tool in this field.** [ARX](https://github.com/arx-deidentifier/arx) is far more complete for real anonymisation work. [Anonymeter](https://github.com/statice/anonymeter) measures the same three risks in synthetic data. LETHE is for showing the problem quickly, in Portuguese and English.
 
 Nothing here is legal advice.
+
+## How it was made
+
+I built this with Claude, Anthropic's AI assistant, which wrote most of the code. I set the goal, chose the approach and approved the design. The [design and build plan](specs/) are in the repository, in Portuguese.
 
 ## Licence
 

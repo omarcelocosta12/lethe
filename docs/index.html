@@ -2,9 +2,11 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LETHE — pseudonimização e risco de reidentificação</title>
 <meta name="description" content="Ferramenta LETHE: carrega um CSV, deteta NIF, IBAN, email e telefone, mede k-anonimato e l-diversity, pseudonimiza colunas com HMAC e descarrega um relatório HTML. Página clara, em tons creme, com cartões por passo. Corre inteiramente no browser, sem servidor.">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -17,7 +19,7 @@
   </header>
 
   <div class="aviso">
-    <p><strong>Pseudonimizar não é anonimizar.</strong> Os dados continuam, em princípio, a ser dados pessoais para efeitos do RGPD mesmo depois de troca-los por pseudónimos.</p>
+    <p><strong>Pseudonimizar não é anonimizar.</strong> Os dados continuam, em princípio, a ser dados pessoais para efeitos do RGPD mesmo depois de trocá-los por pseudónimos.</p>
     <p><strong>k-anonimato e l-diversity medem risco, não o provam resolvido.</strong> Um k alto sozinho pode esconder um ataque de homogeneidade — por isso esta página calcula sempre os dois. Nada aqui substitui aconselhamento jurídico.</p>
     <p>Nenhum ficheiro sai desta página: tudo é lido, calculado e descarregado localmente, no teu browser.</p>
   </div>
@@ -27,7 +29,7 @@
     <div id="dropzone" tabindex="0" role="button" aria-label="Carregar ficheiro CSV">
       <p><strong>Arrasta um ficheiro .csv para aqui</strong><br>ou clica para escolher</p>
     </div>
-    <input type="file" id="file-input" accept=".csv,text/csv" style="display:none">
+    <input type="file" id="file-input" accept=".csv,text/csv" hidden>
     <p id="upload-status" class="mensagem"></p>
   </section>
 
@@ -41,7 +43,7 @@
 
   <section class="cartao" id="secao-risco">
     <h2><span class="passo">3</span> Risco de reidentificação</h2>
-    <p style="margin-top:0;color:var(--texto-suave);font-size:.92rem">Escolhe as colunas que, combinadas, podiam identificar alguém (quase-identificadores) e, se quiseres, um atributo sensível.</p>
+    <p class="ajuda">Escolhe as colunas que, combinadas, podiam identificar alguém (quase-identificadores) e, se quiseres, um atributo sensível.</p>
     <div class="qi-lista" id="qi-lista"></div>
     <div class="linha-campo">
       <label for="sensivel-select">Atributo sensível (opcional):</label>
@@ -49,7 +51,7 @@
     </div>
     <button id="btn-calcular-risco">Calcular risco</button>
     <p class="mensagem erro" id="risco-erro"></p>
-    <pre class="resultado" id="risco-resultado" style="display:none"></pre>
+    <pre class="resultado" id="risco-resultado"></pre>
   </section>
 
   <section class="cartao" id="secao-pseudo">
@@ -58,7 +60,7 @@
       <thead><tr><th>Coluna</th><th>Tipo</th></tr></thead>
       <tbody id="pseudo-table-body"></tbody>
     </table>
-    <p style="font-size:.9rem;color:var(--texto-suave);margin-top:1rem">Chave de pseudonimização — fica só na memória desta página, nunca é enviada nem gravada. Usa a <strong>mesma chave</strong> se precisares que o mesmo valor dê sempre o mesmo pseudónimo entre ficheiros; usa uma chave <strong>só para este conjunto de dados</strong> se não precisares de cruzar.</p>
+    <p class="ajuda ajuda-chave">Chave de pseudonimização — fica só na memória desta página, nunca é enviada nem gravada. Usa a <strong>mesma chave</strong> se precisares que o mesmo valor dê sempre o mesmo pseudónimo entre ficheiros; usa uma chave <strong>só para este conjunto de dados</strong> se não precisares de cruzar.</p>
     <div class="chave-area">
       <input type="password" id="pseudo-secret-key" placeholder="chave de pseudonimização" autocomplete="off">
       <button type="button" class="secundario" id="btn-mostrar-chave">Mostrar</button>
@@ -73,7 +75,7 @@
 
   <section class="cartao" id="secao-relatorio">
     <h2><span class="passo">5</span> Relatório</h2>
-    <p style="margin-top:0;color:var(--texto-suave);font-size:.92rem">Junta a deteção e o risco (se já o calculaste) num ficheiro HTML para guardar ou partilhar. Nunca inclui valores originais.</p>
+    <p class="ajuda">Junta a deteção e o risco (se já o calculaste) num ficheiro HTML para guardar ou partilhar. Nunca inclui valores originais.</p>
     <button id="btn-gerar-relatorio">Gerar e descarregar relatório HTML</button>
     <p class="mensagem erro" id="relatorio-erro"></p>
     <p class="mensagem ok" id="relatorio-ok"></p>

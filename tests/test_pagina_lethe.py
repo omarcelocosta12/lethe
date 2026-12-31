@@ -356,3 +356,12 @@ def test_dados_no_meio_do_texto_sao_avisados_e_tapados(pagina):
         pagina.click("#guardar-relatorio")
     rel = open(d.value.path(), encoding="utf-8").read()
     assert "912345678" not in rel and "Ficam no ficheiro" in rel
+
+
+def test_procura_incompleta_nao_afirma_que_nao_ha_solucao(pagina):
+    cab = ";".join(f"idade{c}" for c in range(12))
+    carregar(pagina, cab + "\n" + "".join(
+        ";".join(str((i * i * (c + 3) + i * 7) % (41 + c)) for c in range(12)) + "\n" for i in range(500)))
+    pagina.click("#atacar")
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.getElementById('sugestao').innerText.includes('a tempo')", timeout=9000)

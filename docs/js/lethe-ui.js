@@ -332,7 +332,7 @@
       estado.tirarUnicos = s.tirarUnicos;
       atualizar();
     }
-    const chave = { resiste: s.completa === false ? 'sugerir_resiste_tempo' : 'sugerir_resiste', ja_resiste: 'sugerir_ja', nada: 'sugerir_nada' }[s.resultado];
+    const chave = { resiste: s.completa === false ? 'sugerir_resiste_tempo' : 'sugerir_resiste', ja_resiste: 'sugerir_ja', nada: s.completa ? 'sugerir_nada' : 'sugerir_nada_tempo' }[s.resultado];
     avisar('sugestao', chave ? t(chave) : s.culpadas.length ? t('sugerir_parcial')(enumerar(s.culpadas)) : t('sugerir_parcial_juntas'));
     return botao.focus({ preventScroll: true });
   }

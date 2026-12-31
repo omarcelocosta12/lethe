@@ -46,7 +46,7 @@
     });
   }
 
-  function analisar(linhas, { colunas, minimo, auxiliar }) {
+  function analisar(linhas, { colunas, minimo, tirarUnicos, auxiliar }) {
     const qis = colunas.filter((c) => c.papel === 'qi');
     const nomesQi = qis.map((c) => c.coluna);
     const sensiveis = colunas.filter((c) => c.papel === 'sensivel').map((c) => c.coluna);
@@ -58,16 +58,27 @@
     const completo = G.generalizarLinhas(linhas, config);
     completo.forEach((l) => sensiveis.forEach((c) => { l[c] = G.normalizarTexto(l[c]); }));
     const posicao = new Map(completo.map((l, i) => [l, i]));
-    const a = minimo > 1 && qis.length ? G.suprimirPequenos(completo, nomesQi, minimo).linhas : completo;
-
     const semQi = qis.length === 0;
-    const isolar = semQi ? A.isolar([], []) : A.isolar(a, nomesQi);
-    const comTudo = a.map((l) => {
+    const comTudo = new Map(completo.map((l) => {
       const nova = { ...l };
       for (const c of outras) nova[c] = G.normalizarTexto(l[c]) || VAZIO;
-      return nova;
-    });
-    const isolarTodas = semQi ? A.isolar([], []) : A.isolar(comTudo, [...nomesQi, ...outras]);
+      return [l, nova];
+    }));
+    const isolarComTudo = (ls) => A.isolar(ls.map((l) => comTudo.get(l)), [...nomesQi, ...outras]);
+
+    let a = completo;
+    // Tirar um registo único encolhe o grupo dele, que pode passar a ser pequeno ou a ter
+    // um único. Por isso repete-se até nada mudar.
+    for (let antes = -1; !semQi && a.length !== antes;) {
+      antes = a.length;
+      if (minimo > 1) a = G.suprimirPequenos(a, nomesQi, minimo).linhas;
+      if (tirarUnicos) {
+        const unicos = new Set([...isolarComTudo(a).indicesUnicos, ...A.isolar(a, nomesQi).indicesUnicos]);
+        a = a.filter((_, i) => !unicos.has(i));
+      }
+    }
+    const isolar = semQi ? A.isolar([], []) : A.isolar(a, nomesQi);
+    const isolarTodas = semQi ? A.isolar([], []) : isolarComTudo(a);
 
     let ligar = A.ligar(a, null, []);
     if (auxiliar) {

@@ -85,9 +85,17 @@
     while (linhas.length && linhas[linhas.length - 1].length === 1 && linhas[linhas.length - 1][0] === '') {
       linhas.pop();
     }
+    return tabelaDeMatriz(linhas);
+  }
+
+  // A primeira linha são os títulos. Serve ao CSV e ao Excel.
+  function tabelaDeMatriz(linhas) {
     if (linhas.length === 0) return { headers: [], rows: [] };
+    // O Excel não guarda células vazias no fim: a linha de títulos pode ser mais curta.
+    const largura = linhas.reduce((m, l) => Math.max(m, l.length), 0);
+    const titulos = Array.from({ length: largura }, (_, i) => linhas[0][i] ?? '');
     const dados = linhas.slice(1);
-    const colunas = colunasUteis(linhas[0], dados);
+    const colunas = colunasUteis(titulos, dados);
     return {
       headers: colunas.map(([h]) => h),
       rows: dados.map((campos) => Object.fromEntries(
@@ -153,5 +161,5 @@
     return '\uFEFF' + linhas.join('\r\n') + '\r\n';
   }
 
-  global.LetheCsv = { detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, paraCsv, neutralizarFormula };
+  global.LetheCsv = { detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, tabelaDeMatriz, paraCsv, neutralizarFormula };
 })(typeof window !== 'undefined' ? window : globalThis);

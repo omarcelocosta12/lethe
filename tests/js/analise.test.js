@@ -89,3 +89,13 @@ test('10 000 linhas analisadas em menos de 2 segundos', () => {
   N.analisar(l, { colunas: [qi('n', 'data'), qi('s', 'categoria'), sens('d')], minimo: 5, auxiliar: { linhas: l, mapa: { n: 'n', s: 's' } } });
   assert.ok(performance.now() - t < 2000);
 });
+
+test('retirar registos únicos não deixa grupos pequenos nem novos únicos para trás', () => {
+  const l = [...Array(5)].map(() => ({ s: 'F', o: 'x' }));
+  l[0].o = 'raro';
+  const outros = [...Array(6)].map(() => ({ s: 'M', o: 'x' }));
+  const r = N.analisar([...l, ...outros], { colunas: [qi('s', 'categoria'), outro('o')], minimo: 5, tirarUnicos: true });
+  // Sai o raro; o grupo F fica com 4 e por isso sai também.
+  assert.deepEqual(r.mantidos, [5, 6, 7, 8, 9, 10]);
+  assert.equal(r.estadoIsolar, 'resistiu');
+});

@@ -29,8 +29,15 @@ Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anon
 | Parte | O que faz |
 |---|---|
 | **LETHE Red Team** ([`docs/ataque.html`](docs/ataque.html)) | Os três ataques e a correção, sobre um exemplo fictício |
-| **LETHE** ([`docs/index.html`](docs/index.html)) | Os mesmos ataques num CSV teu. Deteta dados pessoais, aplica as correções, pseudonimiza e guarda um CSV corrigido e um relatório para o DPO. Em português e inglês |
+| **LETHE** ([`docs/index.html`](docs/index.html)) | Os mesmos ataques num CSV ou Excel teu, em português e inglês |
 | **LETHE no terminal** ([`src/lethe`](src/lethe)) | Deteta dados pessoais, mede o k-anonimato e a l-diversidade e pseudonimiza, para automatizar |
+
+Com um ficheiro teu, o LETHE também:
+
+- **sugere a melhor correção**: a que resiste aos ataques testados com a menor perda de detalhe, poupando a coluna que mais te faz falta;
+- **mostra que colunas mais expõem as pessoas**;
+- **encontra emails, telefones, NIF e IBAN no meio do texto**, e tapa-os;
+- **guarda um CSV corrigido e um relatório** para o DPO, com pseudónimos (HMAC) se quiseres.
 
 As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser impedir que os scripts destas páginas enviem dados.
 
@@ -38,6 +45,7 @@ As páginas correm no browser e o comando corre no teu computador. Nenhum fichei
 
 - O k-anonimato e a l-diversidade em JavaScript dão os mesmos valores que o [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) em 50 conjuntos de dados aleatórios.
 - As duas páginas são testadas num browser real, incluindo que não fazem pedidos de rede depois de carregar.
+- Um teste de força bruta confirma que nenhuma correção mais leve servia no exemplo.
 - O CSV descarregado é contado outra vez com o pandas e tem de bater certo com o que a página disse.
 - Os números acima são verificados por um teste: se o código mudar e eles não, o teste falha.
 

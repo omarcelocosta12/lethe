@@ -212,15 +212,15 @@ def test_paginas_so_tem_os_scripts_do_projeto():
 def test_o_idioma_passa_de_uma_pagina_para_a_outra(pagina):
     pagina.click("#idioma")
     pagina.click(".rodape a")
-    assert pagina.inner_text("h1").startswith("We removed")
+    pagina.wait_for_selector("h1:has-text('We removed')")
     pagina.click(".rodape a")
-    assert pagina.inner_text("h1").startswith("Test your file")
+    pagina.wait_for_selector("h1:has-text('Test your file')")
 
 
 def test_voltar_ao_exemplo(pagina):
     carregar(pagina)
     pagina.click("#exemplo")
-    pagina.wait_for_function("document.querySelector('#isolar .valor')?.innerText === '494'")
+    pagina.wait_for_function("() => document.querySelector('#isolar .valor')?.innerText === '494'")
 
 
 def test_o_que_nao_foi_testado_nao_aparece_como_zero(pagina):
@@ -266,3 +266,93 @@ def test_o_csv_descarregado_esta_como_a_pagina_diz(pagina):
         tabela = pagina.eval_on_selector_all("#comparacao tbody tr", "ls => ls.map(l => l.cells[2].textContent)")
         assert tabela[:2] == [str(unicos), str(unicos_todas)]
         assert df.groupby(qi).size().min() >= minimo
+
+
+def excel(**extra):
+    import datetime
+
+    import openpyxl
+
+    livro = openpyxl.Workbook()
+    folha = livro.active
+    folha.title = "Clientes"
+    folha.append(["nome", "nif", "nascimento", "codigo_postal", "sexo", "valor", None])
+    for i, p in enumerate(PESSOAS):
+        folha.append([p[0], int(p[1]), datetime.date.fromisoformat(p[2]), p[3], p[4], 0.1 + i, None])
+    folha["C3"].number_format = "dd/mm/yyyy"
+    folha["C4"].number_format = '[$-816]d "de" mmmm "de" yyyy'
+    livro.create_sheet("Notas").append(["outra coisa"])
+    saida = io.BytesIO()
+    livro.save(saida)
+    return saida.getvalue()
+
+
+def carregar_bytes(pag, nome, dados):
+    antes = pag.inner_text("#estado-ficheiro")
+    pag.set_input_files("#ficheiro", {"name": nome, "mimeType": "application/octet-stream", "buffer": dados})
+    pag.wait_for_function("a => document.getElementById('estado-ficheiro').innerText !== a", arg=antes)
+
+
+def test_abre_excel_com_datas_e_numeros_certos(pagina):
+    carregar_bytes(pagina, "clientes.xlsx", excel())
+    assert "4 registos e 6 colunas" in pagina.inner_text("#estado-ficheiro")
+    assert "Clientes" in pagina.inner_text("#estado-ficheiro")
+    papeis = pagina.eval_on_selector_all("#colunas .papel", "ls => ls.map(l => l.value)")
+    assert papeis[:5] == ["direto", "direto", "qi", "qi", "qi"]
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert d.value.suggested_filename == "clientes_corrigido.csv"
+    linhas = ler_descarga(d.value)
+    assert [l["nascimento"] for l in linhas] == [p[2] for p in PESSOAS]
+    assert linhas[0]["valor"] == "0.1"
+
+
+@pytest.mark.parametrize("nome,dados", [("velho.xls", b"\xd0\xcf\x11\xe0abc"), ("falso.xlsx", b"nao sou um excel"), ("vazio.xlsx", b"")])
+def test_excel_que_nao_se_le_da_mensagem_util(pagina, nome, dados):
+    carregar_bytes(pagina, nome, dados)
+    assert ".xlsx" in pagina.inner_text("#estado-ficheiro")
+    assert not pagina.is_visible("#preparar")
+
+
+def test_sugerir_correcao_no_exemplo(pagina):
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.querySelector('#isolar .veredito').innerText.startsWith('Resistiu')")
+    assert [pagina.inner_text(s) for s in VEREDITOS] == ["Resistiu a este ataque"] * 3
+    assert "menor perda" in pagina.inner_text("#sugestao")
+    assert pagina.input_value("#nivel-0") != "original"
+    pagina.select_option("#nivel-0", "original")
+    assert pagina.inner_text("#sugestao") == ""
+
+
+def test_sugestao_parcial_diz_que_coluna_impede(pagina):
+    carregar(pagina, "sexo;codigo_interno\n" + "".join(f"{'FM'[i % 2]};x{i}\n" for i in range(30)))
+    pagina.click("#atacar")
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.getElementById('sugestao').innerText.includes('codigo_interno')")
+    assert pagina.inner_text("#isolar .veredito") == "Ataque conseguido"
+
+
+def test_exposicao_ordena_as_colunas(pagina):
+    linhas = pagina.eval_on_selector_all("#exposicao tbody tr", "ls => ls.map(l => [...l.cells].map(c => c.textContent))")
+    assert linhas[0][:2] == ["nascimento", "494"]
+    assert int(linhas[0][2]) <= int(linhas[1][2]) <= int(linhas[2][2])
+
+
+def test_dados_no_meio_do_texto_sao_avisados_e_tapados(pagina):
+    texto = "sexo;notas\nF;Ligar 912345678\nF;Email ana.silva@exemplo.pt\n"
+    carregar(pagina, texto)
+    aviso = pagina.inner_text("#texto-livre")
+    assert "notas" in aviso and "1 email" in aviso and "912345678" not in aviso
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert [l["notas"] for l in ler_descarga(d.value)] == ["Ligar [TELEFONE]", "Email [EMAIL]"]
+    pagina.uncheck("#tapar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert "912345678" in ler_descarga(d.value)[0]["notas"]
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    assert "912345678" not in rel and "Ficam no ficheiro" in rel

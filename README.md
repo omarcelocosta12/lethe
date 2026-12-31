@@ -29,8 +29,15 @@ The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation
 | Part | What it does |
 |---|---|
 | **LETHE Red Team** ([`docs/ataque.html`](docs/ataque.html)) | The three attacks and the fix, on a fictional example. English and Portuguese |
-| **LETHE** ([`docs/index.html`](docs/index.html)) | The same attacks on your own CSV. Finds personal data, applies the fixes, pseudonymises with HMAC, and saves a fixed CSV and a report for a data protection officer. English and Portuguese |
+| **LETHE** ([`docs/index.html`](docs/index.html)) | The same attacks on your own CSV or Excel file, in English and Portuguese |
 | **LETHE command line** ([`src/lethe`](src/lethe)) | Finds personal data, measures k-anonymity and l-diversity, and pseudonymises, for automation. In Portuguese |
+
+With your own file, LETHE also:
+
+- **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
+- **shows which columns expose people the most**;
+- **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;
+- **saves a fixed CSV and a report** for a data protection officer, with pseudonyms (HMAC) if you want them.
 
 The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block scripts on these pages from sending data.
 
@@ -50,6 +57,7 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 
 - k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
 - Both pages are tested in a real browser, including that they make no network requests once loaded.
+- A brute-force test checks that no lighter fix would have worked on the example.
 - The CSV you download is counted again with pandas and has to match what the page said.
 - A test checks the figures above: if the code changes and they do not, it fails.
 

@@ -12,7 +12,7 @@
   const ATAQUES = ['isolar', 'ligar', 'inferir'];
 
   const estado = {
-    idioma: 'pt', ficheiro: null, colunas: [], lista: null, mapa: {}, minimo: 1, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, minimo: 1, tirarUnicos: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
   const el = (id) => document.getElementById(id);
@@ -32,18 +32,26 @@
 
   // Devolve o ficheiro lido, ou { erro } com uma função que dá a mensagem na língua atual.
   async function ler(nome, bytes) {
-    if (!/\.(csv|txt)$/i.test(nome)) return { erro: () => t('erro_tipo') };
+    const excel = /\.xls[xm]$/i.test(nome);
+    if (!excel && !/\.(csv|txt)$/i.test(nome)) return { erro: () => t('erro_tipo') };
     let lido;
+    let folha = null;
     try {
-      lido = Csv.lerCsvDeArrayBuffer(bytes);
+      if (excel) {
+        const x = await window.LetheXlsx.ler(bytes);
+        folha = x.folhas > 1 ? x.folha : null;
+        lido = { ...Csv.tabelaDeMatriz(x.matriz), delimitador: ';' };
+      } else lido = Csv.lerCsvDeArrayBuffer(bytes);
     } catch (e) {
       if (e.codigo === 'repetidas') return { erro: () => t('erro_repetidas')(e.colunas.join(', ')) };
       if (e.codigo === 'sem_nome') return { erro: () => t('erro_sem_nome') };
-      return { erro: () => t('erro_leitura') };
+      return { erro: () => t(excel ? 'erro_excel' : 'erro_leitura') };
     }
     if (!lido.headers.length || !lido.rows.length) return { erro: () => t('erro_vazio') };
-    return { nome, cabecalhos: lido.headers, linhas: lido.rows, delimitador: lido.delimitador, sha: await resumoSha(bytes) };
+    return { nome, folha, cabecalhos: lido.headers, linhas: lido.rows, delimitador: lido.delimitador, sha: await resumoSha(bytes) };
   }
+
+  const descrever = (f) => [t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length), f.folha ? t('folha_lida')(f.folha) : ''].join(' ').trim();
 
   function limparLista() {
     Object.assign(estado, { lista: null, mapa: {}, mensagemLista: null });
@@ -57,9 +65,10 @@
     limparLista();
     el('legitimo').checked = false;
     el('chave').value = '';
-    Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, atacado: false, exemplo: false });
+    el('tapar').checked = true;
+    Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, atacado: false, exemplo: false });
     estado.colunas = f.erro ? [] : N.classificar(f.cabecalhos, f.linhas);
-    estado.mensagem = f.erro || (() => t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length));
+    estado.mensagem = f.erro || (() => descrever(f));
     el('estado-ficheiro').classList.toggle('erro', Boolean(f.erro));
     avisar('preparar-aviso', '');
     avisar('guardar-aviso', '');
@@ -73,7 +82,7 @@
       // Só liga sozinho o que tem o mesmo nome; o resto é escolha de quem testa.
       for (const c of estado.colunas) if (f.cabecalhos.includes(c.coluna)) estado.mapa[c.coluna] = c.coluna;
     }
-    estado.mensagemLista = f.erro || (() => t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length));
+    estado.mensagemLista = f.erro || (() => descrever(f));
     el('estado-lista').classList.toggle('erro', Boolean(f.erro));
     desenhar();
   }
@@ -95,12 +104,15 @@
 
   // ---------- cálculo ----------
 
+  const auxiliar = () => (estado.lista ? { linhas: estado.lista.linhas, mapa: estado.mapa } : null);
+
   function calcular(original) {
     const colunas = original ? estado.colunas.map((c) => ({ ...c, nivel: 'original' })) : estado.colunas;
-    return N.analisar(estado.ficheiro.linhas, {
+    return N.analisar(original ? estado.ficheiro.linhas : estado.linhas, {
       colunas,
       minimo: original ? 1 : estado.minimo,
-      auxiliar: estado.lista ? { linhas: estado.lista.linhas, mapa: estado.mapa } : null,
+      tirarUnicos: !original && estado.tirarUnicos,
+      auxiliar: auxiliar(),
     });
   }
 
@@ -202,7 +214,7 @@
       const rotulo = criar('label', '', c.coluna);
       rotulo.htmlFor = `nivel-${i}`;
       return [rotulo, escolha(`nivel-${i}`, '', G.NIVEIS[c.tipo].map((n) => [n, t(n === 'removida' ? 'op_removida' : `op_${c.tipo}_${n}`)]),
-        c.nivel, (v) => { c.nivel = v; desenharResultados(); })];
+        c.nivel, (v) => { c.nivel = v; avisar('sugestao', ''); desenharResultados(); })];
     }));
   }
 
@@ -259,6 +271,7 @@
     tabelaComparacao(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], linhasComparacao(o, r));
     tabelaComparacao(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], linhasUtilidade(o, r));
 
+    el('c-unicos').checked = estado.tirarUnicos;
     el('c-minimo').value = String(estado.minimo);
     const minimo = t('minimo_valor')(estado.minimo);
     el('v-minimo').textContent = minimo;
@@ -268,12 +281,72 @@
     avisar('anuncio', ATAQUES.map((id) => `${t(`${id}_titulo`)} ${t(estados[id])}.`).join(' '));
   }
 
+  // Guarda em estado.linhas o ficheiro como vai sair: com ou sem os dados tapados no texto.
+  function procurarTexto() {
+    if (!estado.ficheiro) return;
+    estado.achados = window.LetheTextoLivre.procurar(estado.ficheiro.linhas, estado.colunas);
+    const nomes = estado.achados.map((a) => a.coluna);
+    estado.linhas = nomes.length && el('tapar').checked ? window.LetheTextoLivre.tapar(estado.ficheiro.linhas, nomes) : estado.ficheiro.linhas;
+    el('texto-livre').hidden = !nomes.length;
+    avisar('texto-achados', nomes.length ? t('texto_achados')(estado.achados.map(descreverAchado).join('; ')) : '');
+  }
+
+  function descreverAchado({ coluna, contagens }) {
+    return `${coluna} (${enumerar(Object.entries(contagens).map(([tipo, n]) => t('achado')(tipo, n)))})`;
+  }
+
+  function desenharImportante() {
+    const anterior = el('importante')?.value || '';
+    const qis = estado.colunas.filter((c) => c.papel === 'qi').map((c) => c.coluna);
+    el('importante-area').hidden = qis.length < 2;
+    el('importante-campo').replaceChildren(escolha('importante', '', [['', t('importante_nenhuma')], ...qis.map((c) => [c, c])],
+      qis.includes(anterior) ? anterior : '', () => avisar('sugestao', '')));
+  }
+
+  function desenharExposicao() {
+    const qis = estado.colunas.filter((c) => c.papel === 'qi');
+    el('exposicao').hidden = qis.length < 2;
+    if (qis.length < 2) return;
+    tabelaComparacao(el('exposicao'), t('exposicao_titulo'), ['', t('exposicao_com'), t('exposicao_sem')],
+      window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas).map((x) => [x.coluna, x.antes, x.sem]));
+  }
+
+  async function sugerir() {
+    const botao = el('sugerir');
+    const { ficheiro } = estado;
+    const versao = JSON.stringify([estado.colunas, estado.mapa]);
+    botao.disabled = true;
+    avisar('sugestao', t('sugerir_procura'));
+    await new Promise((r) => setTimeout(r, 30)); // deixa aparecer a mensagem
+    let s;
+    try {
+      s = await window.LetheSugerir.sugerir(estado.linhas, { colunas: estado.colunas, auxiliar: auxiliar(), importante: el('importante')?.value });
+    } finally {
+      botao.disabled = false;
+    }
+    // Se entretanto mudaram o ficheiro ou as colunas, esta resposta já não serve.
+    if (ficheiro !== estado.ficheiro || versao !== JSON.stringify([estado.colunas, estado.mapa])) return avisar('sugestao', '');
+    if (s.resultado !== 'nada') {
+      estado.colunas.forEach((c) => { if (c.papel === 'qi') c.nivel = s.niveis[c.coluna]; });
+      estado.minimo = s.minimo;
+      estado.tirarUnicos = s.tirarUnicos;
+      atualizar();
+    }
+    const chave = { resiste: s.completa === false ? 'sugerir_resiste_tempo' : 'sugerir_resiste', ja_resiste: 'sugerir_ja', nada: 'sugerir_nada' }[s.resultado];
+    avisar('sugestao', chave ? t(chave) : s.culpadas.length ? t('sugerir_parcial')(enumerar(s.culpadas)) : t('sugerir_parcial_juntas'));
+    return botao.focus({ preventScroll: true });
+  }
+
   // Depois de mudar colunas ou lista. A tabela de colunas não se refaz, para não tirar o foco.
   function atualizar() {
     avisar('preparar-aviso', '');
     avisar('guardar-aviso', '');
+    avisar('sugestao', '');
+    procurarTexto();
     desenharMapa();
     desenharNiveis();
+    desenharExposicao();
+    desenharImportante();
     desenharResultados();
   }
 
@@ -320,7 +393,7 @@
       const r = await window.LetheCrypto.pseudonimizarColuna(window.LetheCrypto.paraBytes(chave), valores, c.detecao ? c.detecao.tipo : 'ID');
       pseudonimos[c.coluna] = r.valores;
     }
-    const { headers, rows } = N.exportar(estado.ficheiro.linhas, estado.colunas, mantidos, pseudonimos);
+    const { headers, rows } = N.exportar(estado.linhas, estado.colunas, mantidos, pseudonimos);
     const seguro = Csv.neutralizarFormula;
     const linhas = rows.map((l) => Object.fromEntries(headers.map((h) => [seguro(h), seguro(l[h])])));
     return descarregar(`${nomeBase()}${t('sufixo_csv')}.csv`, Csv.paraCsv(headers.map(seguro), linhas, estado.ficheiro.delimitador), 'text/csv');
@@ -347,7 +420,11 @@
       resultados: linhasComparacao(o, r).map(([a, b, c, d], i) => [a, b, c, d, t(criterios[i])]),
       utilidade: linhasUtilidade(o, r),
       minimo: t('minimo_valor')(estado.minimo),
+      unicos: t(estado.tirarUnicos ? 'rel_sim' : 'rel_nao'),
       fora: r.isolar.excluidas,
+      texto: estado.achados.length
+        ? `${estado.achados.map(descreverAchado).join('; ')}. ${t(el('tapar').checked ? 'rel_texto_tapado' : 'rel_texto_fica')}`
+        : t('rel_texto_nada'),
     }, t);
     return descarregar(`${nomeBase()}${t('sufixo_relatorio')}.html`, html, 'text/html');
   }
@@ -396,9 +473,13 @@
     desenhar();
   });
   el('c-minimo').addEventListener('input', () => { el('v-minimo').textContent = t('minimo_valor')(Number(el('c-minimo').value)); });
-  el('c-minimo').addEventListener('change', () => { estado.minimo = Number(el('c-minimo').value); desenharResultados(); });
+  el('c-minimo').addEventListener('change', () => { estado.minimo = Number(el('c-minimo').value); avisar('sugestao', ''); desenharResultados(); });
+  el('c-unicos').addEventListener('change', () => { estado.tirarUnicos = el('c-unicos').checked; avisar('sugestao', ''); desenharResultados(); });
+  el('sugerir').addEventListener('click', sugerir);
+  el('tapar').addEventListener('change', atualizar);
   el('repor').addEventListener('click', () => {
     estado.minimo = 1;
+    estado.tirarUnicos = false;
     estado.colunas.forEach((c) => { c.nivel = 'original'; });
     atualizar();
   });

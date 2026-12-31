@@ -52,3 +52,10 @@ fieldset label { display: block; overflow-wrap: anywhere; }
   .colunas th, .colunas td { border: 0; padding: 0; max-width: none; }
   .colunas td:empty { display: none; }
 }
+
+.sugestao { max-width: 46rem; }
+button:disabled { opacity: .55; cursor: progress; }
+.efeitos tbody th { overflow-wrap: anywhere; }
+.importante { max-width: 22rem; margin-top: 1.5rem; }
+.importante label { font-weight: 650; display: block; margin-bottom: .4rem; }
+.controlos .marcar label { margin: 0; }

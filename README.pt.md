@@ -34,6 +34,8 @@ Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anon
 
 Com um ficheiro teu, o LETHE também:
 
+- **sugere o que é cada coluna e diz porquê**: com confiança alta, média ou baixa, e pede-te que revejas as incertas;
+- **deixa-te escolher a folha do Excel** e avisa de colunas vazias, linhas desalinhadas e repetições;
 - **sugere a melhor correção**: a que resiste aos ataques testados com a menor perda de detalhe, poupando a coluna que mais te faz falta;
 - **mostra que colunas mais expõem as pessoas**;
 - **encontra emails, telefones, NIF e IBAN no meio do texto**, e tapa-os;
@@ -76,6 +78,8 @@ npm ci && npm run check
 - **Resistir aos três ataques não quer dizer anónimo.** Quer dizer que resistiu a estes ataques, com estas colunas e esta lista.
 - **Dados pseudonimizados continuam, em princípio, a ser dados pessoais** para o RGPD.
 - **És tu que dizes o que é cada coluna.** O LETHE sugere, mas uma escolha errada muda o resultado.
+- **A confiança de uma sugestão é uma regra, não uma probabilidade.** A taxa de acerto não foi medida em ficheiros reais.
+- **Os ficheiros têm limites:** 50 MB, 300 000 registos e 4 milhões de células.
 - **Não encontra nomes dentro de texto livre.** Vê tu colunas como as observações.
 - **Não é a primeira ferramenta da área.** O [ARX](https://github.com/arx-deidentifier/arx) é muito mais completo para anonimizar dados a sério. O [Anonymeter](https://github.com/statice/anonymeter) mede os mesmos três riscos em dados sintéticos. O LETHE serve para mostrar o problema depressa e em português.
 

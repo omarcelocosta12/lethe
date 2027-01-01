@@ -367,3 +367,64 @@ def test_procura_incompleta_nao_afirma_que_nao_ha_solucao(pagina):
     pagina.evaluate("() => { let agora = 0; performance.now = () => (agora += 5000); }")
     pagina.click("#sugerir")
     pagina.wait_for_function("() => document.getElementById('sugestao').innerText.includes('a tempo')", timeout=9000)
+
+
+def test_varios_registos_da_mesma_pessoa_contam_como_uma(pagina):
+    linhas = "".join(f"C{i // 5};{1950 + i // 5}-01-01;d{i % 3}\n" for i in range(50))
+    carregar(pagina, "customer_id;nascimento;diagnostico\n" + linhas)
+    assert pagina.eval_on_selector("#pessoa", "s => s.selectedOptions[0].text") == "customer_id"
+    assert "50 registos de 10 pessoas" in pagina.inner_text("#pessoa-nota")
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .veredito") == "Ataque conseguido"
+    assert pagina.inner_text("#isolar .valor") == "50"
+    pagina.select_option("#pessoa", "")
+    assert pagina.inner_text("#isolar .valor") != "50"
+    pagina.select_option("#pessoa", "0")
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.querySelector('#isolar .veredito').innerText.startsWith('Resistiu')")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    assert "customer_id" in rel and "10 pessoas" in rel and "90%" in rel and "0.2.0" in rel and "C3" not in rel
+
+
+def test_registos_ilegiveis_dao_inconclusivo_ate_sairem(pagina):
+    carregar(pagina, "nascimento;sexo\n" + "1980-01-01;F\n" * 6 + "ilegível;F\n" * 1)
+    pagina.select_option("#tipo-0", "data")
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .veredito") == "Inconclusivo"
+    assert "1 registo ficou por testar" in pagina.inner_text("#isolar .explica")
+    assert "Inconclusivo" in pagina.inner_text("#anuncio") and "Inconclusivo" in pagina.inner_text("#comparacao")
+    pagina.check("#c-ilegiveis")
+    assert pagina.inner_text("#isolar .veredito") == "Resistiu a este ataque"
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert len(ler_descarga(d.value)) == 6
+    pagina.click("#repor")
+    assert pagina.inner_text("#isolar .veredito") == "Inconclusivo"
+
+
+def test_salarios_quase_iguais_sao_apanhados(pagina):
+    carregar(pagina, "concelho;salario\n" + "".join(f"c{g};{1000 * (g + 1) + i}\n" for g in range(5) for i in range(10)))
+    pagina.click("#atacar")
+    assert pagina.inner_text("#inferir .valor") == "50"
+    assert "10% de diferença" in pagina.inner_text("#inferir .explica")
+    pagina.select_option("#tipo-1", "categoria")
+    assert pagina.inner_text("#inferir .veredito") == "Resistiu a este ataque"
+
+
+def test_pseudonimos_repetidos_deixam_o_resultado_inconclusivo(pagina):
+    carregar(pagina, "customer_id;sexo\n" + "".join(f"C{i // 2};F\n" for i in range(12)))
+    pagina.select_option("#tratamento-0", "pseudonimizar")
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .veredito") == "Inconclusivo"
+    assert "pseudónimos repetidos" in pagina.inner_text("#isolar .explica")
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.getElementById('sugestao').innerText.includes('inconclusivo')")
+
+
+def test_aspas_por_fechar_dizem_a_linha_e_nao_mostram_o_conteudo(pagina):
+    carregar(pagina, 'nome;sexo\n"Ana Exemplo;F\nRui Teste;M\n')
+    mensagem = pagina.inner_text("#estado-ficheiro")
+    assert "linha 2" in mensagem and "Ana" not in mensagem
+    assert not pagina.is_visible("#preparar")

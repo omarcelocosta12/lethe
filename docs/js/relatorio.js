@@ -4,6 +4,8 @@
 (function (global) {
   'use strict';
 
+  const VERSAO = '0.2.0';
+
   const escapar = (v) => String(v ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -32,7 +34,8 @@ tbody th{font-weight:600}thead th{font-weight:400;color:#465778;font-size:.9em}
 ${tabela(null, [
     [t('rel_ficheiro'), d.nome], [t('rel_sha'), d.sha], [t('rel_registos'), d.registos],
     [t('rel_lista'), d.lista ? d.lista.nome : t('rel_nenhuma')], ...(d.lista ? [[t('rel_sha'), d.lista.sha]] : []),
-    [t('rel_data'), d.data], [t('rel_metodo'), t('fonte')],
+    [t('rel_data'), d.data], [t('rel_versao'), VERSAO], [t('rel_metodo'), t('fonte')],
+    [t('rel_pessoa'), d.pessoa], [t('rel_regra'), t('rel_regra_texto')],
   ])}
 ${h2('rel_colunas')}
 ${tabela([t('c_coluna'), t('c_papel'), t('rel_nivel')], d.colunas)}
@@ -40,7 +43,7 @@ ${h2('rel_resultados')}
 ${tabela(['', t('antes'), t('depois'), t('resultado'), t('rel_criterio')], d.resultados)}
 ${h2('tabela_utilidade')}
 ${tabela(['', t('antes'), t('depois')], d.utilidade)}
-${tabela(null, [[t('rel_minimo'), d.minimo], [t('tirar_unicos'), d.unicos], [t('rel_fora'), d.fora], [t('rel_texto'), d.texto]])}
+${tabela(null, [[t('rel_minimo'), d.minimo], [t('tirar_unicos'), d.unicos], [t('tirar_ilegiveis'), d.ilegiveis], [t('rel_fora'), d.fora], [t('rel_texto'), d.texto]])}
 ${h2('rel_leitura')}
 <ul>${t('rel_leituras').map((x) => `<li>${escapar(x)}</li>`).join('')}</ul>
 ${h2('rel_decisao')}
@@ -50,5 +53,5 @@ ${h2('rel_decisao')}
 `;
   }
 
-  global.LetheRelatorio = { gerar };
+  global.LetheRelatorio = { gerar, VERSAO };
 })(window);

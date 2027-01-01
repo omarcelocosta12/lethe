@@ -125,7 +125,7 @@ def risk_cmd(
     leitura = _ler(ficheiro)
     try:
         resultado = risk.medir_risco(leitura.dataframe, list(qi), sensivel)
-    except KeyError as erro:
+    except (KeyError, ValueError) as erro:
         typer.secho(str(erro), fg=typer.colors.RED)
         raise typer.Exit(code=1)
 
@@ -149,7 +149,7 @@ def report_cmd(
     if qi:
         try:
             resultado_risco = risk.medir_risco(leitura.dataframe, list(qi), sensivel)
-        except KeyError as erro:
+        except (KeyError, ValueError) as erro:
             typer.secho(str(erro), fg=typer.colors.RED)
             raise typer.Exit(code=1)
 

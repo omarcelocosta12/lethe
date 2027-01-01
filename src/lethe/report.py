@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from html import escape
 
+from . import __version__
 from .detection import SugestaoColuna
 from .risk import ResultadoRisco
 
@@ -96,7 +97,7 @@ def gerar_relatorio_html(
   <div class="aviso">{_AVISO_ENQUADRAMENTO}</div>
   {secao_sugestoes}
   {secao_risco}
-  <p class="rodape">Gerado em {agora} · LETHE v0.1.0</p>
+  <p class="rodape">Gerado em {agora} · LETHE v{__version__}</p>
 </body>
 </html>
 """

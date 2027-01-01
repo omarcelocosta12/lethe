@@ -90,3 +90,23 @@ def test_aspas_por_fechar_dao_mensagem_e_nao_um_erro_interno(tmp_path):
 
 def test_nif_impossivel():
     assert not validar_nif("000000000")
+
+
+def test_risk_avisa_das_linhas_que_nao_testou(tmp_path):
+    f = tmp_path / "a.csv"
+    f.write_text("g;s\nx;1\nx;2\n;3\n", encoding="utf-8")
+    r = correr(app, ["risk", str(f), "--qi", "g"])
+    assert r.exit_code == 0 and "Inconclusivo: 1 de 3" in r.output
+    f.write_text("g;s\n;1\n;2\n", encoding="utf-8")
+    r = correr(app, ["risk", str(f), "--qi", "g"])
+    assert r.exit_code == 1 and "Não testado" in r.output
+
+
+def test_a_versao_e_a_mesma_em_todo_o_lado():
+    import re
+
+    import lethe
+
+    raiz = Path(__file__).resolve().parent.parent
+    for f, padrao in (("pyproject.toml", r'^version = "(.+)"$'), ("docs/js/relatorio.js", r"VERSAO = '(.+)'")):
+        assert re.search(padrao, (raiz / f).read_text(encoding="utf-8"), re.M)[1] == lethe.__version__

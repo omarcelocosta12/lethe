@@ -12,7 +12,7 @@
   const ATAQUES = ['isolar', 'ligar', 'inferir'];
 
   const estado = {
-    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, minimo: 1, tirarUnicos: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
   const el = (id) => document.getElementById(id);
@@ -45,6 +45,7 @@
     } catch (e) {
       if (e.codigo === 'repetidas') return { erro: () => t('erro_repetidas')(e.colunas.join(', ')) };
       if (e.codigo === 'sem_nome') return { erro: () => t('erro_sem_nome') };
+      if (e.codigo === 'aspas') return { erro: () => t('erro_aspas')(e.linha) };
       return { erro: () => t(excel ? 'erro_excel' : 'erro_leitura') };
     }
     if (!lido.headers.length || !lido.rows.length) return { erro: () => t('erro_vazio') };
@@ -66,8 +67,9 @@
     el('legitimo').checked = false;
     el('chave').value = '';
     el('tapar').checked = true;
-    Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, atacado: false, exemplo: false });
+    Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: false });
     estado.colunas = f.erro ? [] : N.classificar(f.cabecalhos, f.linhas);
+    estado.pessoa = f.erro ? null : N.sugerirPessoa(estado.colunas, f.linhas);
     estado.mensagem = f.erro || (() => descrever(f));
     el('estado-ficheiro').classList.toggle('erro', Boolean(f.erro));
     avisar('preparar-aviso', '');
@@ -112,6 +114,8 @@
       colunas,
       minimo: original ? 1 : estado.minimo,
       tirarUnicos: !original && estado.tirarUnicos,
+      tirarIlegiveis: !original && estado.tirarIlegiveis,
+      pessoa: estado.pessoa,
       auxiliar: auxiliar(),
     });
   }
@@ -158,6 +162,10 @@
     } else if (c.papel === 'qi') {
       celula.replaceChildren(escolha(`tipo-${i}`, nome('c_tratar'),
         Object.keys(G.NIVEIS).map((x) => [x, t(`tipo_${x}`)]), c.tipo, (v) => { c.tipo = v; c.nivel = 'original'; atualizar(); }));
+    } else if (c.papel === 'sensivel') {
+      // Uma quantidade testa-se também por valores próximos; um código, não.
+      celula.replaceChildren(escolha(`tipo-${i}`, nome('c_tratar'),
+        ['categoria', 'numero'].map((x) => [x, t(`tipo_sens_${x}`)]), c.tipo === 'numero' ? 'numero' : 'categoria', (v) => { c.tipo = v; atualizar(); }));
     } else celula.replaceChildren();
   }
 
@@ -191,6 +199,23 @@
       tbody.append(tr);
     });
     el('colunas').replaceChildren(thead, tbody);
+  }
+
+  function desenharPessoa() {
+    const i = estado.colunas.findIndex((c) => c.coluna === estado.pessoa);
+    el('pessoa-campo').replaceChildren(escolha('pessoa', '', [['', t('pessoa_nenhuma')], ...estado.colunas.map((c, n) => [String(n), c.coluna || '-'])],
+      i < 0 ? '' : String(i), (v) => {
+        estado.pessoa = v === '' ? null : estado.colunas[Number(v)].coluna;
+        atualizar();
+        notaPessoa();
+      }));
+    notaPessoa();
+  }
+
+  function notaPessoa() {
+    const { ficheiro, pessoa } = estado;
+    const n = ficheiro && pessoa !== null ? new Set(ficheiro.linhas.map((l) => G.normalizarTexto(l[pessoa]))).size : 0;
+    avisar('pessoa-nota', [n ? t('pessoa_contagem')(ficheiro.linhas.length, n) : '', t('pessoa_nota')].join(' ').trim());
   }
 
   function desenharMapa() {
@@ -241,6 +266,12 @@
     el(id).replaceChildren(texto, prova);
   }
 
+  // Porque é que um ataque que não conseguiu nada também não pode contar como resistência.
+  function explicarDuvida(r, daLista) {
+    if (r.sequencia) return t('duvida_sequencia');
+    return daLista ? t('duvida_lista')(daLista) : t('duvida_falta')(r.porTestar);
+  }
+
   function desenharResultados() {
     const visivel = estado.atacado && estado.ficheiro && estado.colunas.some((c) => c.papel === 'qi');
     el('resultados').hidden = !visivel;
@@ -252,26 +283,32 @@
     avisar('diretos', diretos.length ? t('diretos')(diretos.length, enumerar(diretos)) : '');
 
     const qis = estado.colunas.filter((c) => c.papel === 'qi' && c.nivel !== 'removida').map((c) => c.coluna);
-    const explicaIsolar = r.isolar.unicas ? t('isolar_mau')(enumerar(qis)) : t(r.isolarTodas.unicas ? 'isolar_todas_mau' : 'isolar_bom');
-    const extraIsolar = [t('isolar_mais')(r.isolar.k, r.isolarTodas.unicas), r.isolar.excluidas ? t('fora')(r.isolar.excluidas) : ''].join(' ').trim();
+    const comPessoa = (chave) => t(estado.pessoa === null ? chave : `${chave}_pessoa`);
+    const explicaIsolar = r.isolar.unicas ? t('isolar_mau')(enumerar(qis)) : r.isolarTodas.unicas ? t('isolar_todas_mau')
+      : r.estadoIsolar === 'inconclusivo' ? explicarDuvida(r) : comPessoa('isolar_bom');
+    const extraIsolar = [comPessoa('isolar_mais')(r.isolar.k, r.isolarTodas.unicas), r.porTestar && r.estadoIsolar === 'conseguido' ? t('fora')(r.porTestar) : ''].join(' ').trim();
     // Quando só o conjunto de todas as colunas isola, é esse o número que interessa mostrar.
     const unicas = r.isolar.unicas || r.isolarTodas.unicas;
-    desenharAtaque('isolar', r.estadoIsolar, unicas, r.isolar.testadas, 'unidade_unicos',
+    desenharAtaque('isolar', r.estadoIsolar, unicas, r.isolar.testadas, estado.pessoa === null ? 'unidade_unicos' : 'unidade_unicos_pessoa',
       r.estadoIsolar === 'nao_testado' ? t('nada_testado') : explicaIsolar, extraIsolar);
 
     const n = r.ligar.ligacoes.length;
     desenharAtaque('ligar', r.ligar.estado, n, r.ligar.testadas, 'unidade_ligados',
       r.ligar.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'ligar_falta')
-        : n ? t('ligar_mau')(enumerar(qis.filter((c) => estado.mapa[c]))) : t('ligar_bom'), t('ligar_mais'));
+        : n ? t('ligar_mau')(enumerar(qis.filter((c) => estado.mapa[c])))
+          : r.ligar.estado === 'inconclusivo' ? explicarDuvida(r, r.ligar.excluidas ? 0 : r.ligar.excluidasB) : t('ligar_bom'), t('ligar_mais'));
 
     desenharAtaque('inferir', r.inferir.estado, r.inferir.reveladas, r.inferir.testadas, 'unidade_expostos',
       r.inferir.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'inferir_falta')
-        : r.inferir.reveladas ? t('inferir_mau')(r.inferir.coluna) : t('inferir_bom'), '');
+        : r.inferir.reveladas ? t(r.inferir.proximas ? 'inferir_proximo' : 'inferir_mau')(r.inferir.coluna)
+          : r.inferir.estado === 'inconclusivo' ? explicarDuvida(r)
+            : t(estado.colunas.some((c) => c.papel === 'sensivel' && c.tipo === 'numero') ? 'inferir_bom_numero' : 'inferir_bom'), '');
 
     tabelaComparacao(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], linhasComparacao(o, r));
     tabelaComparacao(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], linhasUtilidade(o, r));
 
     el('c-unicos').checked = estado.tirarUnicos;
+    el('c-ilegiveis').checked = estado.tirarIlegiveis;
     el('c-minimo').value = String(estado.minimo);
     const minimo = t('minimo_valor')(estado.minimo);
     el('v-minimo').textContent = minimo;
@@ -308,32 +345,34 @@
     el('exposicao').hidden = qis.length < 2;
     if (qis.length < 2) return;
     tabelaComparacao(el('exposicao'), t('exposicao_titulo'), ['', t('exposicao_com'), t('exposicao_sem')],
-      window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas).map((x) => [x.coluna, x.antes, x.sem]));
+      window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas, estado.pessoa).map((x) => [x.coluna, x.antes, x.sem]));
   }
 
   async function sugerir() {
     const botao = el('sugerir');
     const { ficheiro } = estado;
-    const versao = JSON.stringify([estado.colunas, estado.mapa]);
+    const versao = JSON.stringify([estado.colunas, estado.mapa, estado.pessoa]);
     botao.disabled = true;
     avisar('sugestao', t('sugerir_procura'));
     await new Promise((r) => setTimeout(r, 30)); // deixa aparecer a mensagem
     let s;
     try {
-      s = await window.LetheSugerir.sugerir(estado.linhas, { colunas: estado.colunas, auxiliar: auxiliar(), importante: el('importante')?.value });
+      s = await window.LetheSugerir.sugerir(estado.linhas, { colunas: estado.colunas, auxiliar: auxiliar(), importante: el('importante')?.value, pessoa: estado.pessoa });
     } finally {
       botao.disabled = false;
     }
     // Se entretanto mudaram o ficheiro ou as colunas, esta resposta já não serve.
-    if (ficheiro !== estado.ficheiro || versao !== JSON.stringify([estado.colunas, estado.mapa])) return avisar('sugestao', '');
+    if (ficheiro !== estado.ficheiro || versao !== JSON.stringify([estado.colunas, estado.mapa, estado.pessoa])) return avisar('sugestao', '');
     if (s.resultado !== 'nada') {
       estado.colunas.forEach((c) => { if (c.papel === 'qi') c.nivel = s.niveis[c.coluna]; });
       estado.minimo = s.minimo;
       estado.tirarUnicos = s.tirarUnicos;
+      estado.tirarIlegiveis = s.tirarIlegiveis;
       atualizar();
     }
     const chave = { resiste: s.completa === false ? 'sugerir_resiste_tempo' : 'sugerir_resiste', ja_resiste: 'sugerir_ja', nada: s.completa ? 'sugerir_nada' : 'sugerir_nada_tempo' }[s.resultado];
-    avisar('sugestao', chave ? t(chave) : s.culpadas.length ? t('sugerir_parcial')(enumerar(s.culpadas)) : t('sugerir_parcial_juntas'));
+    const texto = chave ? t(chave) : s.culpadas.length ? t('sugerir_parcial')(enumerar(s.culpadas)) : t('sugerir_parcial_juntas');
+    avisar('sugestao', s.duvida ? `${texto} ${t('sugerir_duvida')}` : texto);
     return botao.focus({ preventScroll: true });
   }
 
@@ -365,6 +404,7 @@
     el('exemplo').hidden = estado.exemplo;
     el('lista').disabled = !el('legitimo').checked;
     desenharColunas();
+    desenharPessoa();
     atualizar();
   }
 
@@ -421,7 +461,9 @@
       utilidade: linhasUtilidade(o, r),
       minimo: t('minimo_valor')(estado.minimo),
       unicos: t(estado.tirarUnicos ? 'rel_sim' : 'rel_nao'),
-      fora: r.isolar.excluidas,
+      fora: r.porTestar,
+      ilegiveis: t(estado.tirarIlegiveis ? 'rel_sim' : 'rel_nao'),
+      pessoa: estado.pessoa === null ? t('rel_pessoa_registo') : t('rel_pessoa_coluna')(estado.pessoa || '-', o.pessoas),
       texto: estado.achados.length
         ? `${estado.achados.map(descreverAchado).join('; ')}. ${t(el('tapar').checked ? 'rel_texto_tapado' : 'rel_texto_fica')}`
         : t('rel_texto_nada'),
@@ -475,11 +517,13 @@
   el('c-minimo').addEventListener('input', () => { el('v-minimo').textContent = t('minimo_valor')(Number(el('c-minimo').value)); });
   el('c-minimo').addEventListener('change', () => { estado.minimo = Number(el('c-minimo').value); avisar('sugestao', ''); desenharResultados(); });
   el('c-unicos').addEventListener('change', () => { estado.tirarUnicos = el('c-unicos').checked; avisar('sugestao', ''); desenharResultados(); });
+  el('c-ilegiveis').addEventListener('change', () => { estado.tirarIlegiveis = el('c-ilegiveis').checked; avisar('sugestao', ''); desenharResultados(); });
   el('sugerir').addEventListener('click', sugerir);
   el('tapar').addEventListener('change', atualizar);
   el('repor').addEventListener('click', () => {
     estado.minimo = 1;
     estado.tirarUnicos = false;
+    estado.tirarIlegiveis = false;
     estado.colunas.forEach((c) => { c.nivel = 'original'; });
     atualizar();
   });

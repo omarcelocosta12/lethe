@@ -91,6 +91,7 @@ thead th { font-size: .875rem; font-weight: 500; color: var(--tinta-suave); vert
 [data-estado="conseguido"] { color: var(--alarme); }
 [data-estado="resistiu"] { color: var(--firme); }
 [data-estado="nao_testado"] { color: var(--tinta-suave); }
+[data-estado="inconclusivo"] { color: var(--tinta); }
 .medida { font-size: 1.25rem; margin-top: .35rem; }
 .medida .valor { font-weight: 750; }
 .explica { margin-top: 1rem; max-width: 34rem; }

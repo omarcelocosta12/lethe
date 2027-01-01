@@ -20,7 +20,34 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - run: npm ci --ignore-scripts
+      - run: npm run check
       - run: pip install -e ".[dev]" playwright
       - run: playwright install --with-deps chromium
       - run: python -m pytest -q
-      - run: node --test "tests/js/*.test.js"
+
+  # Só publica o site depois de os testes passarem. Precisa de Settings > Pages >
+  # Source: GitHub Actions; com "Deploy from a branch" o GitHub publica sem esperar.
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: pages
+        uses: actions/deploy-pages@v5

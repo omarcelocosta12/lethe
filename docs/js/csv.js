@@ -8,6 +8,11 @@
     if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
       return { texto: new TextDecoder('utf-8').decode(bytes.slice(3)), encoding: 'utf-8-sig' };
     }
+    const marca = bytes[0] * 256 + bytes[1];
+    const utf16 = marca === 0xfffe ? 'utf-16le' : marca === 0xfeff ? 'utf-16be' : null;
+    if (utf16) return { texto: new TextDecoder(utf16).decode(bytes), encoding: utf16 };
+    // Texto não tem bytes a zero: é outro tipo de ficheiro com a extensão trocada.
+    if (bytes.includes(0)) throw Object.assign(new Error('o ficheiro não é de texto.'), { codigo: 'binario' });
     try {
       return { texto: new TextDecoder('utf-8', { fatal: true }).decode(bytes), encoding: 'utf-8' };
     } catch (e) {
@@ -21,71 +26,58 @@
     return { texto: new TextDecoder('iso-8859-1').decode(bytes), encoding: 'latin-1' };
   }
 
-  function detetarDelimitador(amostra) {
-    const primeiraLinha = amostra.split(/\r\n|\r|\n/)[0] || '';
-    const pv = (primeiraLinha.match(/;/g) || []).length;
-    const vg = (primeiraLinha.match(/,/g) || []).length;
-    return pv >= vg ? ';' : ',';
+  // Conta só o que está fora de aspas: um título como "Nome; apelido" não decide o separador.
+  function detetarDelimitador(texto) {
+    const contagem = { ';': 0, ',': 0, '\t': 0 };
+    let dentroAspas = false;
+    for (const ch of texto) {
+      if (ch === '"') dentroAspas = !dentroAspas;
+      else if (dentroAspas) continue;
+      else if (ch === '\n' || ch === '\r') break;
+      else if (ch in contagem) contagem[ch]++;
+    }
+    return Object.keys(contagem).reduce((m, d) => (contagem[d] > contagem[m] ? d : m));
+  }
+
+  // Umas aspas mal fechadas engolem os registos seguintes. Recusar é melhor do que ler mal.
+  // A mensagem só tem o número da linha, nunca o conteúdo.
+  function erroAspas(linha) {
+    return Object.assign(new Error(`as aspas abertas na linha ${linha} não fecham bem.`), { codigo: 'aspas', linha });
   }
 
   function parseCsv(texto, delimitador) {
     const linhas = [];
     let linhaAtual = [];
-    let campoAtual = '';
-    let dentroAspas = false;
-    let i = 0;
+    let campo = '';
+    let numero = 1;
     const n = texto.length;
-    while (i < n) {
+    const fecharCampo = () => { linhaAtual.push(campo); campo = ''; };
+    const fecharLinha = () => { fecharCampo(); linhas.push(linhaAtual); linhaAtual = []; };
+    for (let i = 0; i < n; i++) {
       const ch = texto[i];
-      if (dentroAspas) {
-        if (ch === '"') {
-          if (texto[i + 1] === '"') {
-            campoAtual += '"';
-            i += 2;
-            continue;
-          }
-          dentroAspas = false;
-          i++;
-          continue;
+      if (ch === '"' && campo.trim() === '') {
+        const abertura = numero;
+        campo = '';
+        for (i++; i < n && (texto[i] !== '"' || texto[i + 1] === '"'); i++) {
+          if (texto[i] === '"') i++;
+          if (texto[i] === '\n') numero++;
+          campo += texto[i];
         }
-        campoAtual += ch;
-        i++;
-        continue;
-      }
-      if (ch === '"') {
-        dentroAspas = true;
-        i++;
-        continue;
-      }
-      if (ch === delimitador) {
-        linhaAtual.push(campoAtual);
-        campoAtual = '';
-        i++;
-        continue;
-      }
-      if (ch === '\r') {
-        i++;
-        continue;
-      }
-      if (ch === '\n') {
-        linhaAtual.push(campoAtual);
-        campoAtual = '';
-        linhas.push(linhaAtual);
-        linhaAtual = [];
-        i++;
-        continue;
-      }
-      campoAtual += ch;
-      i++;
+        if (i >= n) throw erroAspas(abertura);
+        while (texto[i + 1] === ' ' && delimitador !== ' ') i++;
+        const seguinte = texto[i + 1];
+        if (seguinte !== undefined && ![delimitador, '\n', '\r'].includes(seguinte)) throw erroAspas(abertura);
+      } else if (ch === delimitador) fecharCampo();
+      else if (ch === '\n' || (ch === '\r' && texto[i + 1] !== '\n')) {
+        fecharLinha();
+        numero++;
+      } else if (ch !== '\r') campo += ch;
     }
-    if (campoAtual !== '' || linhaAtual.length > 0) {
-      linhaAtual.push(campoAtual);
-      linhas.push(linhaAtual);
-    }
-    while (linhas.length && linhas[linhas.length - 1].length === 1 && linhas[linhas.length - 1][0] === '') {
-      linhas.pop();
-    }
-    return tabelaDeMatriz(linhas);
+    if (campo !== '' || linhaAtual.length > 0) fecharLinha();
+    const vazia = (l) => l.length === 1 && l[0] === '';
+    while (linhas.length && vazia(linhas[linhas.length - 1])) linhas.pop();
+    // Com várias colunas, uma linha em branco é só espaço entre registos.
+    return tabelaDeMatriz(linhas.length && linhas[0].length > 1 ? linhas.filter((l) => !vazia(l)) : linhas);
   }
 
   // A primeira linha são os títulos. Serve ao CSV e ao Excel.

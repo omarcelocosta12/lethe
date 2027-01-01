@@ -39,7 +39,9 @@ Com um ficheiro teu, o LETHE também:
 - **encontra emails, telefones, NIF e IBAN no meio do texto**, e tapa-os;
 - **guarda um CSV corrigido e um relatório** para o DPO, com pseudónimos (HMAC) se quiseres.
 
-As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser impedir que os scripts destas páginas enviem dados.
+Se alguém tiver vários registos, o LETHE conta pessoas e não registos. E se não conseguir testar tudo, diz "Inconclusivo" em vez de "Resistiu". As regras estão no [`METODO.md`](METODO.md).
+
+As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser bloquear pedidos de rede diretos feitos pelos scripts destas páginas.
 
 ## Linha de comandos
 
@@ -56,6 +58,7 @@ O segundo comando dá um k-anonimato de 4, que parece aceitável, e uma l-divers
 ## Como sei que os cálculos estão certos
 
 - O k-anonimato e a l-diversidade em JavaScript dão os mesmos valores que o [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) em 50 conjuntos de dados aleatórios.
+- A contagem por pessoa e a deteção de valores próximos são confirmadas por força bruta, em Python, noutros 60.
 - No exemplo, as contagens de isolamento, k e l coincidem com as do [ARX](https://github.com/arx-deidentifier/arx) nos 64 casos comparados. O [`METODO.md`](METODO.md) mostra os resultados, o que o ARX não confirma e como repetir.
 - As duas páginas são testadas num browser real, incluindo que não fazem pedidos de rede depois de carregar.
 - Um teste de força bruta confirma que, no exemplo, nenhuma das correções que o LETHE sabe fazer perde menos detalhe do que a sugerida e resiste aos ataques. Isto vale para a sugestão do LETHE, não para a correção escolhida à mão na demo.
@@ -65,7 +68,7 @@ O segundo comando dá um k-anonimato de 4, que parece aceitável, e uma l-divers
 ```bash
 pip install -e ".[dev]" playwright && playwright install chromium
 python -m pytest -q
-node --test "tests/js/*.test.js"
+npm ci && npm run check
 ```
 
 ## O que isto não prova

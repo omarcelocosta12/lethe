@@ -19,21 +19,30 @@
       .replace(/[\u0300-\u036f]/g, '');
   }
 
+  const HORA = '(?:[ t](\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?(?:z|[+-]\\d{2}:?\\d{2})?)?';
+  const ANO_PRIMEIRO = new RegExp(`^(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})${HORA}$`);
+  const DIA_PRIMEIRO = new RegExp(`^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4})${HORA}$`);
+
+  // `hora` é '' quando não existe ou é meia-noite certa, que é como as bases de dados
+  // escrevem uma data sem hora.
   function lerData(valor) {
     const texto = normalizarTexto(valor);
-    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(texto);
-    let partes = m && [m[1], m[2], m[3]];
+    let m = ANO_PRIMEIRO.exec(texto);
+    let partes = m && [m[1], m[3], m[4]];
     if (!m) {
-      m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto);
-      partes = m && [m[3], m[2], m[1]];
+      m = DIA_PRIMEIRO.exec(texto);
+      partes = m && [m[4], m[3], m[1]];
     }
-    if (!partes) return null;
+    if (!m || !partes) return null;
     const [ano, mes, dia] = partes.map(Number);
     const d = new Date(Date.UTC(2000, mes - 1, dia));
     d.setUTCFullYear(ano, mes - 1, dia);
     // O Date aceita 31 de fevereiro e avança para março; aqui isso é uma data inválida.
     if (d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia) return null;
-    return { ano, mes, dia };
+    const [h, min, seg] = [m[5], m[6], m[7]].map((x) => Number(x || 0));
+    if (h > 23 || min > 59 || seg > 59) return null;
+    const hora = h || min || seg ? `${dois(h)}:${dois(min)}${seg ? `:${dois(seg)}` : ''}` : '';
+    return { ano, mes, dia, hora };
   }
 
   const dois = (n) => String(n).padStart(2, '0');
@@ -46,7 +55,7 @@
       const inicio = Math.floor(d.ano / 10) * 10;
       return `${inicio}-${inicio + 9}`;
     }
-    return `${String(d.ano).padStart(4, '0')}-${dois(d.mes)}-${dois(d.dia)}`;
+    return `${String(d.ano).padStart(4, '0')}-${dois(d.mes)}-${dois(d.dia)}${d.hora ? ` ${d.hora}` : ''}`;
   }
 
   function generalizarPostal(valor, nivel) {
@@ -57,10 +66,27 @@
     return m[1] + (m[2] || '');
   }
 
+  // Separador de milhares: pontos ou espaços com vírgula decimal (PT), ou vírgulas com ponto (EN).
+  const MILHARES = [
+    [/^-?\d{1,3}(?:\.\d{3})+,\d+$/, /\./g],
+    [/^-?\d{1,3}(?:\.\d{3}){2,}$/, /\./g],
+    [/^-?\d{1,3}(?: \d{3})+(?:[.,]\d+)?$/, / /g],
+    [/^-?\d{1,3}(?:,\d{3})+\.\d+$/, /,/g],
+    [/^-?\d{1,3}(?:,\d{3}){2,}$/, /,/g],
+  ];
+
+  // Um só separador com três casas, como "1.234", é ambíguo e lê-se como decimal.
+  function lerNumero(valor) {
+    let texto = normalizarTexto(valor).replace(/^(?:€|\$|£|eur)\s*|\s*(?:€|\$|£|eur|euros)$/g, '').replace(/\s/g, ' ');
+    const milhares = MILHARES.find(([padrao]) => padrao.test(texto));
+    if (milhares) texto = texto.replace(milhares[1], '');
+    texto = texto.replace(',', '.');
+    return /^-?\d+(\.\d+)?$/.test(texto) ? Number(texto) : null;
+  }
+
   function generalizarNumero(valor, nivel) {
-    const texto = normalizarTexto(valor).replace(',', '.');
-    if (!/^-?\d+(\.\d+)?$/.test(texto)) return null;
-    const n = Number(texto);
+    const n = lerNumero(valor);
+    if (n === null) return null;
     if (nivel === 'original') return String(n);
     const largura = nivel === 'faixa5' ? 5 : 10;
     const inicio = Math.floor(n / largura) * largura;
@@ -87,15 +113,19 @@
     });
   }
 
-  function suprimirPequenos(linhas, colunas, minimo) {
-    const chave = (l) => JSON.stringify(colunas.map((c) => l[c]));
-    const contagem = new Map();
-    for (const l of linhas) contagem.set(chave(l), (contagem.get(chave(l)) || 0) + 1);
-    const mantidas = linhas.filter((l) => contagem.get(chave(l)) >= minimo);
+  // `quem` diz de que pessoa é cada linha. Sem ele, cada linha é uma pessoa.
+  function suprimirPequenos(linhas, colunas, minimo, quem = (_linha, indice) => indice) {
+    const chaves = linhas.map((l) => JSON.stringify(colunas.map((c) => l[c])));
+    const pessoas = new Map();
+    linhas.forEach((l, i) => {
+      if (!pessoas.has(chaves[i])) pessoas.set(chaves[i], new Set());
+      pessoas.get(chaves[i]).add(quem(l, i));
+    });
+    const mantidas = linhas.filter((_, i) => pessoas.get(chaves[i]).size >= minimo);
     return { linhas: mantidas, retiradas: linhas.length - mantidas.length };
   }
 
   global.LetheGeneralizar = {
-    NIVEIS, normalizarTexto, lerData, generalizarValor, generalizarLinhas, suprimirPequenos,
+    NIVEIS, normalizarTexto, lerData, lerNumero, generalizarValor, generalizarLinhas, suprimirPequenos,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

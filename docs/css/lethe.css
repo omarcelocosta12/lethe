@@ -59,3 +59,5 @@ button:disabled { opacity: .55; cursor: progress; }
 .importante { max-width: 22rem; margin-top: 1.5rem; }
 .importante label { font-weight: 650; display: block; margin-bottom: .4rem; }
 .controlos .marcar label { margin: 0; }
+.pessoa { max-width: 36rem; margin-top: 2rem; }
+.pessoa select { max-width: 100%; }

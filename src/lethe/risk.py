@@ -27,12 +27,18 @@ class ResultadoRisco:
     k: int
     l: int | None
     numero_linhas: int
+    linhas_por_testar: int = 0
 
     def resumo(self) -> str:
         linhas = [
             f"k-anonimato = {self.k} "
             f"(o grupo mais pequeno de registos indistinguíveis entre si tem {self.k} linha(s))"
         ]
+        if self.linhas_por_testar:
+            linhas.append(
+                f"Inconclusivo: {self.linhas_por_testar} de {self.numero_linhas} linha(s) "
+                "ficaram por testar, por terem quase-identificadores vazios. Podem expor alguém."
+            )
         if self.k <= 1:
             linhas.append(
                 "Aviso: k=1 significa que há pelo menos um registo único nos "
@@ -69,6 +75,11 @@ def medir_risco(
     if atributo_sensivel is not None and atributo_sensivel not in dataframe.columns:
         raise KeyError(f"Atributo sensível inexistente no ficheiro: {atributo_sensivel}")
 
+    # O pyCANON ignora sem avisar as linhas com um quase-identificador vazio.
+    por_testar = int(dataframe[quasi_identificadores].isna().any(axis=1).sum())
+    if por_testar == len(dataframe):
+        raise ValueError("Não testado: nenhuma linha tem todos os quase-identificadores preenchidos.")
+
     k = k_anonymity(dataframe, quasi_identificadores)
     l = None
     if atributo_sensivel is not None:
@@ -80,4 +91,5 @@ def medir_risco(
         k=k,
         l=l,
         numero_linhas=len(dataframe),
+        linhas_por_testar=por_testar,
     )

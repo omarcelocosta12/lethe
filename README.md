@@ -39,7 +39,9 @@ With your own file, LETHE also:
 - **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;
 - **saves a fixed CSV and a report** for a data protection officer, with pseudonyms (HMAC) if you want them.
 
-The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block scripts on these pages from sending data.
+If someone has several records, LETHE counts people, not records. And if it cannot test everything, it says "Inconclusive" instead of "Withstood". The rules are in [`METODO.md`](METODO.md), in Portuguese.
+
+The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block direct network requests from the scripts on these pages.
 
 ## Command line
 
@@ -56,6 +58,7 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 ## How I know the numbers are right
 
 - k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
+- Counting by person and detecting close values are checked by brute force, in Python, on another 60.
 - On the example, the single-out counts, k and l match [ARX](https://github.com/arx-deidentifier/arx) in all 64 cases compared. [`METODO.md`](METODO.md), in Portuguese, has the results, what ARX does not confirm and how to repeat it.
 - Both pages are tested in a real browser, including that they make no network requests once loaded.
 - A brute-force test checks that, on the example, none of the fixes LETHE can make loses less detail than the one it suggests and still withstands the attacks. This covers LETHE's suggestion, not the fix chosen by hand for the demo.
@@ -65,7 +68,7 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 ```bash
 pip install -e ".[dev]" playwright && playwright install chromium
 python -m pytest -q
-node --test "tests/js/*.test.js"
+npm ci && npm run check
 ```
 
 ## What this does not prove

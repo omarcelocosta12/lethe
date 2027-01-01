@@ -29,9 +29,10 @@ test('com um registo por pessoa, contar pessoas não muda nenhum número', () =>
   const colunas = [col('id', 'direto'), qi('a'), qi('b'), col('s', 'sensivel')];
   for (const minimo of [1, 5]) for (const tirarUnicos of [false, true]) {
     const o = { colunas, minimo, tirarUnicos, auxiliar: aux };
-    const { pessoas: _a, ...sem } = N.analisar(l, o);
-    const { pessoas: _b, ...com } = N.analisar(l, { ...o, pessoa: 'id' });
-    assert.deepEqual(com, sem);
+    const sem = N.analisar(l, o);
+    const com = N.analisar(l, { ...o, pessoa: 'id' });
+    assert.equal(com.pessoas, com.mantidos.length);
+    assert.deepEqual({ ...com, pessoas: null }, sem);
   }
 });
 

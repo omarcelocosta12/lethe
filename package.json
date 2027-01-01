@@ -1,0 +1,18 @@
+{
+  "name": "lethe-dev",
+  "private": true,
+  "description": "Ferramentas de desenvolvimento. O site não precisa delas nem tem build.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint .",
+    "types": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/js/*.test.js\"",
+    "check": "npm run lint && npm run types && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "typescript": "7.1.2"
+  }
+}

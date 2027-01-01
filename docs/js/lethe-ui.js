@@ -15,6 +15,8 @@
     idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
+  /** @type {(id: string) => any} os controlos têm tipos diferentes */
+
   const el = (id) => document.getElementById(id);
   const t = (chave) => {
     const proprio = window.LetheTextosPagina[estado.idioma][chave];
@@ -392,9 +394,9 @@
   function desenhar() {
     document.documentElement.lang = t('lang');
     document.title = t('pagina_titulo');
-    for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-t]'))) e.textContent = t(e.dataset.t);
     // Quem está a ler em inglês continua em inglês ao mudar de página.
-    for (const l of document.querySelectorAll('a[href*=".html"]')) l.search = estado.idioma === 'en' ? '?lang=en' : '';
+    for (const l of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[href*=".html"]'))) l.search = estado.idioma === 'en' ? '?lang=en' : '';
     el('idioma').textContent = t('idioma');
     el('chave-mostrar').textContent = t(el('chave').type === 'password' ? 'chave_mostrar' : 'chave_ocultar');
     el('limites').replaceChildren(...t('limites').map((x) => criar('li', '', x)));
@@ -414,7 +416,7 @@
   const nomeBase = () => estado.ficheiro.nome.replace(/\.[^.]+$/, '');
 
   async function descarregar(nome, conteudo, tipo) {
-    let ok = false;
+    let ok;
     try { ok = await window.LetheDescarregar.texto(nome, conteudo, tipo); } catch (e) { ok = false; }
     avisar('guardar-aviso', ok ? t('guardado')(nome) : t('nao_guardado'));
   }

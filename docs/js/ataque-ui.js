@@ -21,6 +21,8 @@
   const estado = { idioma: 'pt', atacado: false, correcao: { ...ORIGINAL } };
   const certas = new Set(verdade.map(([h, c]) => `${h},${c}`));
 
+  /** @type {(id: string) => any} os controlos têm tipos diferentes */
+
   const el = (id) => document.getElementById(id);
   const t = (chave) => window.LetheTextos[estado.idioma][chave];
 
@@ -220,9 +222,9 @@
   function desenhar() {
     document.documentElement.lang = t('lang');
     document.title = t('pagina_titulo');
-    for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-t]'))) e.textContent = t(e.dataset.t);
     // Quem está a ler em inglês continua em inglês ao mudar de página.
-    for (const l of document.querySelectorAll('a[href*=".html"]')) l.search = estado.idioma === 'en' ? '?lang=en' : '';
+    for (const l of /** @type {NodeListOf<HTMLAnchorElement>} */ (document.querySelectorAll('a[href*=".html"]'))) l.search = estado.idioma === 'en' ? '?lang=en' : '';
     for (const id of ['idioma', 'recomendada', 'repor']) el(id).textContent = t(id);
     el('atacar').textContent = t(estado.atacado ? 'atacar_feito' : 'atacar');
     el('limites').replaceChildren(...t('limites').map((x) => criar('li', '', x)));

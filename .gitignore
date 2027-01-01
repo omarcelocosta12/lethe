@@ -9,3 +9,4 @@ venv/
 *.key
 relatorio.html
 saida.csv
+node_modules/

@@ -8,9 +8,9 @@
     if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
       return { texto: new TextDecoder('utf-8').decode(bytes.slice(3)), encoding: 'utf-8-sig' };
     }
-    for (const [a, b, encoding] of [[0xff, 0xfe, 'utf-16le'], [0xfe, 0xff, 'utf-16be']]) {
-      if (bytes[0] === a && bytes[1] === b) return { texto: new TextDecoder(encoding).decode(bytes), encoding };
-    }
+    const marca = bytes[0] * 256 + bytes[1];
+    const utf16 = marca === 0xfffe ? 'utf-16le' : marca === 0xfeff ? 'utf-16be' : null;
+    if (utf16) return { texto: new TextDecoder(utf16).decode(bytes), encoding: utf16 };
     // Texto não tem bytes a zero: é outro tipo de ficheiro com a extensão trocada.
     if (bytes.includes(0)) throw Object.assign(new Error('o ficheiro não é de texto.'), { codigo: 'binario' });
     try {

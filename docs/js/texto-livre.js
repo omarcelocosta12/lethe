@@ -5,6 +5,7 @@
 
   const V = global.LetheValidators;
   // A ordem conta: um IBAN contém sequências que pareceriam um NIF ou um telefone.
+  /** @type {[string, RegExp, (v: string) => boolean][]} */
   const PROCURAS = [
     ['EMAIL', /[\p{L}\d._%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/gu, () => true],
     ['IBAN', /(?<![A-Z0-9])[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}(?![A-Z0-9])/g, (v) => V.validarIban(v)],

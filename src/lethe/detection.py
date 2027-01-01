@@ -33,7 +33,7 @@ def validar_nif(valor: str) -> bool:
     Aceita só os nove dígitos, sem espaços nem outros caracteres.
     """
     digitos = re.sub(r"\D", "", valor or "")
-    if len(digitos) != 9:
+    if len(digitos) != 9 or digitos[0] == "0":
         return False
     total = sum(int(d) * peso for d, peso in zip(digitos[:8], range(9, 1, -1)))
     resto = total % 11

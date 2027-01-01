@@ -42,7 +42,7 @@ ESLint e TypeScript só servem para desenvolver: o site continua sem build nem d
 
 ## Estado em 01/01/2027
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0, publicada). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0, ainda por publicar).
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0).
 
 O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica a pasta `docs/`. O workflow só publica depois de os testes passarem.
 

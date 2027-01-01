@@ -78,6 +78,7 @@
     el('legitimo').checked = false;
     el('chave').value = '';
     el('tapar').checked = true;
+    el('tapar-org').checked = false;
     Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: false });
     estado.livro = f.livro || null;
     estado.proprias = [];
@@ -281,7 +282,7 @@
 
   const resumir = (r) => window.LethePainel.resumir({
     colunas: estado.colunas, resultado: r, exposicao: estado.exposicao, mapa: estado.lista ? estado.mapa : {},
-    texto: el('tapar').checked ? [] : estado.achados.map((a) => a.coluna),
+    texto: el('tapar').checked ? [] : estado.achados.filter((a) => tiposDe(a).some(pessoal)).map((a) => a.coluna),
   });
 
   function paraPainel(r, resumo) {
@@ -348,14 +349,31 @@
     avisar('anuncio', ATAQUES.map((id) => `${t(`${id}_titulo`)} ${t(resumo.estados[id])}.`).join(' '));
   }
 
+  // Uma organização não é uma pessoa: avisa-se, mas só se tapa a pedido.
+  const pessoal = (tipo) => tipo !== 'ORGANIZACAO';
+  const tiposDe = (a) => Object.keys(a.contagens);
+
+  function textoNoRelatorio() {
+    const tipos = estado.achados.flatMap(tiposDe);
+    return [
+      tipos.length ? `${estado.achados.map(descreverAchado).join('; ')}.` : t('rel_texto_nada'),
+      tipos.some(pessoal) ? t(el('tapar').checked ? 'rel_texto_tapado' : 'rel_texto_fica') : '',
+      tipos.every(pessoal) ? '' : t(el('tapar-org').checked ? 'rel_org_tapada' : 'rel_org_fica'),
+      t('rel_texto_limite'),
+    ].filter(Boolean).join(' ');
+  }
+
   // Guarda em estado.linhas o ficheiro como vai sair: com ou sem os dados tapados no texto.
   function procurarTexto() {
     if (!estado.ficheiro) return;
     estado.achados = window.LetheTextoLivre.procurar(estado.ficheiro.linhas, estado.colunas);
-    const nomes = estado.achados.map((a) => a.coluna);
-    estado.linhas = nomes.length && el('tapar').checked ? window.LetheTextoLivre.tapar(estado.ficheiro.linhas, nomes) : estado.ficheiro.linhas;
-    el('texto-livre').hidden = !nomes.length;
-    avisar('texto-achados', nomes.length ? t('texto_achados')(estado.achados.map(descreverAchado).join('; ')) : '');
+    const tipos = estado.achados.flatMap(tiposDe);
+    const quer = (tipo) => el(pessoal(tipo) ? 'tapar' : 'tapar-org').checked;
+    estado.linhas = tipos.some(quer) ? window.LetheTextoLivre.tapar(estado.ficheiro.linhas, estado.achados, quer) : estado.ficheiro.linhas;
+    el('texto-livre').hidden = !tipos.length;
+    el('tapar').closest('p').hidden = !tipos.some(pessoal);
+    el('tapar-org-linha').hidden = tipos.every(pessoal);
+    avisar('texto-achados', tipos.length ? t('texto_achados')(estado.achados.map(descreverAchado).join('; ')) : '');
   }
 
   function descreverAchado({ coluna, contagens }) {
@@ -511,9 +529,7 @@
       fora: r.porTestar,
       ilegiveis: t(estado.tirarIlegiveis ? 'rel_sim' : 'rel_nao'),
       pessoa: estado.pessoa === null ? t('rel_pessoa_registo') : t('rel_pessoa_coluna')(estado.pessoa || '-', o.pessoas),
-      texto: estado.achados.length
-        ? `${estado.achados.map(descreverAchado).join('; ')}. ${t(el('tapar').checked ? 'rel_texto_tapado' : 'rel_texto_fica')}`
-        : t('rel_texto_nada'),
+      texto: textoNoRelatorio(),
     }, t);
     return descarregar(`${nomeBase()}${t('sufixo_relatorio')}.html`, html, 'text/html');
   }
@@ -599,6 +615,7 @@
   el('c-ilegiveis').addEventListener('change', () => { estado.tirarIlegiveis = el('c-ilegiveis').checked; avisar('sugestao', ''); desenharResultados(); });
   el('sugerir').addEventListener('click', sugerir);
   el('tapar').addEventListener('change', atualizar);
+  el('tapar-org').addEventListener('change', atualizar);
   el('repor').addEventListener('click', () => {
     estado.minimo = 1;
     estado.tirarUnicos = false;

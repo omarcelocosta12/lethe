@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'classificar', 'analise', 'sugerir', 'texto-livre']) require(`../../docs/js/${f}.js`);
+for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'classificar', 'analise', 'sugerir', 'nomes-pt', 'texto-livre']) require(`../../docs/js/${f}.js`);
 require('../../docs/exemplo/dados.js');
 const S = globalThis.LetheSugerir;
 const N = globalThis.LetheAnalise;

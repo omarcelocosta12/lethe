@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const VERSAO = '0.4.0';
+  const VERSAO = '0.5.0';
 
   const escapar = (v) => String(v ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

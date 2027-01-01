@@ -696,3 +696,36 @@ def test_relatorio_diz_se_resume_o_original_ou_o_corrigido(pagina):
         with pagina.expect_download() as d:
             pagina.click("#guardar-relatorio")
         assert frase in open(d.value.path(), encoding="utf-8").read()
+
+
+def test_nomes_no_texto_sao_tapados_e_organizacoes_so_a_pedido(pagina):
+    nota = "Joana Prates foi ao Hospital de São Mateus e mora na Rua das Flores 12"
+    carregar(pagina, "sexo;notas\n" + f"F;{nota}\n" + "M;Nada a registar\n")
+    aviso = pagina.inner_text("#texto-livre")
+    assert "1 nome" in aviso and "1 morada" in aviso and "1 organização" in aviso and "falha" in aviso
+    assert "Prates" not in pagina.content()
+    pagina.click("#atacar")
+
+    def notas():
+        with pagina.expect_download() as d:
+            pagina.click("#guardar-csv")
+        return ler_descarga(d.value)[0]["notas"]
+
+    assert notas() == "[NOME] foi ao Hospital de São Mateus e mora na [MORADA]"
+    assert pagina.is_checked("#tapar") and not pagina.is_checked("#tapar-org")
+    pagina.check("#tapar-org")
+    assert notas() == "[NOME] foi ao [ORGANIZACAO] e mora na [MORADA]"
+    pagina.uncheck("#tapar")
+    assert notas() == "Joana Prates foi ao [ORGANIZACAO] e mora na Rua das Flores 12"
+    assert "Ficam dados pessoais" in pagina.inner_text("#painel") + pagina.inner_text("#resultados")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    assert "Prates" not in rel and "Ficam no ficheiro" in rel and "organizações também ficam tapadas" in rel
+
+
+def test_so_organizacoes_nao_conta_como_expor_alguem(pagina):
+    carregar(pagina, "sexo;notas\n" + "F;Veio do Hospital de São Mateus\n" * 6)
+    assert pagina.is_visible("#tapar-org") and not pagina.is_visible("#tapar")
+    pagina.click("#atacar")
+    assert "Ficam dados pessoais" not in pagina.inner_text("#resultados")

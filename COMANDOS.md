@@ -121,13 +121,23 @@ só contagens, nomes de colunas e métricas agregadas.
 
 ## Como lida com CSVs portugueses
 
-Deteta automaticamente o separador (`;` é comum em exportações do Excel
-PT-PT, mas `,` também funciona) e tenta várias codificações por ordem
-(`utf-8-sig`, `cp1252`, `latin-1`) até conseguir ler o ficheiro sem erros.
+Deteta automaticamente o separador (`;`, `,` ou tabulação) pela linha de
+títulos e a codificação (UTF-16 com marca inicial, `utf-8-sig`, `cp1252`,
+`latin-1`) pelo ficheiro inteiro. Se umas aspas não fecharem bem, recusa o
+ficheiro e diz a linha, em vez de o ler mal.
 Todas as colunas são lidas como texto, nunca como número, para não perder
 zeros à esquerda em códigos postais, NIFs ou IBANs.
 
+Ao escrever um CSV, um valor que o Excel pudesse executar como fórmula
+(começado por `=`, `+`, `-` ou `@`) leva um `'` antes. Números e telefones
+ficam como estão.
+
 ## O que não faz (ainda, ou de todo)
+
+- **Conta linhas, não pessoas.** Se alguém aparecer em várias linhas, o
+  `risk` dá um k maior do que o real. A página do LETHE conta pessoas.
+- **Não testa linhas com quase-identificadores vazios.** O `risk` diz
+  quantas são e avisa que o resultado é inconclusivo.
 
 - **Não deteta nomes nem moradas em texto livre.** Isso precisa de
   reconhecimento de entidades (ex.: Presidio + spaCy), fora do âmbito

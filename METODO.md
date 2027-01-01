@@ -1,10 +1,53 @@
 # Método e comparação com o ARX
 
-O [ARX](https://github.com/arx-deidentifier/arx) é uma ferramenta de referência em anonimização. Esta página compara as contagens do LETHE com as dele no exemplo fictício de 500 registos.
+Esta página diz como o LETHE conta e compara essas contagens com as de outra ferramenta.
+
+## Como o LETHE conta
+
+**Quem é uma pessoa.** Por omissão, cada registo conta como uma pessoa diferente. Se uma coluna disser de quem é cada registo, os grupos contam pessoas: alguém com cinco consultas é uma pessoa, não um grupo de cinco. O LETHE propõe essa coluna quando encontra valores repetidos numa coluna que identifica, e quem testa pode mudá-la. Registos sem esse identificador contam todos como uma só pessoa, para nunca fazerem um grupo parecer maior.
+
+**Os três ataques.**
+
+| Ataque | É conseguido quando |
+|---|---|
+| Isolar | há uma combinação de valores que pertence a uma só pessoa |
+| Ligar | uma combinação pertence a uma só pessoa no ficheiro e aparece uma só vez na outra lista |
+| Inferir | num grupo de 2 ou mais pessoas, pelo menos 90% têm o mesmo valor sensível |
+
+**Valores próximos.** Se a coluna sensível for uma quantidade, como um salário, a inferência também é conseguida quando pelo menos 90% das pessoas do grupo cabem num intervalo cuja largura não passa de 10% do valor central. Saber que alguém ganha entre 1000 e 1009 € revela quase tanto como saber o valor exato.
+
+**O que já se sabia.** Um grupo só conta na inferência se ensinar alguma coisa. Se 90% das pessoas do ficheiro inteiro já tiverem aquele valor, ou estiverem a menos de 10% dele, não conta. A comparação usa o ficheiro antes de se retirarem registos.
+
+**Os quatro resultados.**
+
+| Resultado | Significado |
+|---|---|
+| Ataque conseguido | há pelo menos um caso |
+| Resistiu a este ataque | testou-se tudo o que fica no ficheiro e não há nenhum caso |
+| Inconclusivo | não há nenhum caso no que se testou, mas ficou alguma coisa por testar |
+| Não testado | não havia nada para testar |
+
+Um resultado fica inconclusivo se houver registos com valores em falta ou ilegíveis nas colunas que identificam, se a outra lista os tiver (só para ligar), ou se o mesmo pseudónimo aparecer em vários registos. Neste último caso, quem juntar os registos de uma pessoa pode conseguir identificá-la, e o LETHE não testa isso.
+
+Os limites de 90% e de 10% são escolhas do LETHE. As orientações do CEPD não fixam estes números.
+
+**O que estas regras não veem:**
+
+- pessoas que se identificam pela sequência dos seus registos, e não por um só;
+- pessoas repetidas na outra lista, que contam como pessoas diferentes;
+- datas sensíveis próximas umas das outras, porque a proximidade só se aplica a quantidades;
+- valores sensíveis diferentes mas com o mesmo sentido, como duas formas da mesma doença;
+- números com um só separador e três casas, como `1.234`: são ambíguos e leem-se como decimais.
+
+Um teste com 60 conjuntos aleatórios confirma por força bruta, em Python, a contagem por pessoa e os valores próximos.
+
+## Comparação com o ARX
+
+O [ARX](https://github.com/arx-deidentifier/arx) é uma ferramenta de referência em anonimização. Comparam-se aqui as contagens do LETHE com as dele no exemplo fictício de 500 registos.
 
 Feita em 31/12/2026, com a biblioteca `libarx` 3.9.2, Java Temurin 21.0.13.1 e Node.js 26.13.
 
-## Resultado
+### Resultado
 
 **As contagens coincidem nos 64 casos testados.** São as 32 combinações possíveis de níveis das três colunas (data de nascimento, código postal e sexo), cada uma com e sem retirar grupos com menos de 5 pessoas.
 
@@ -21,7 +64,7 @@ Em cada caso comparam-se seis números: registos que ficam, registos únicos, k,
 - **k** é o tamanho do grupo mais pequeno de pessoas com os mesmos valores.
 - **l** é o menor número de diagnósticos diferentes dentro de um grupo.
 
-## A escolha da correção é diferente
+### A escolha da correção é diferente
 
 Pediu-se ao ARX a melhor solução com k ≥ 5, l ≥ 2 e até 10% de registos retirados, segundo cinco medidas de perda.
 
@@ -34,18 +77,18 @@ O LETHE rejeita as duas, porque faz mais uma pergunta: alguém continua único s
 
 A página para ficheiros próprios sugere, para este exemplo, retirar a data de nascimento e manter 4 dígitos do código postal (perda 0,521). A demo recomenda outra correção, escolhida à mão: década de nascimento sem código postal (perda 0,570). Ambas resistem aos três ataques testados.
 
-## O que esta comparação não confirma
+### O que esta comparação não confirma
 
 - **Ligar.** Os 199 registos ligados a nomes, e os 62 depois da primeira redução, não foram confirmados pelo ARX. Ele estima o risco a partir de um modelo da população, mas não cruza duas listas como o LETHE.
 - **Inferir.** Só o l foi comparado. A regra do LETHE, que assinala grupos em que 90% ou mais têm o mesmo diagnóstico, não foi.
-- **Outros ficheiros.** O exemplo não tem valores em falta nem colunas numéricas, por isso esses casos ficaram de fora.
+- **Outros ficheiros.** O exemplo não tem valores em falta nem colunas numéricas, e tem um registo por pessoa, por isso os outros casos ficaram de fora.
 - **Anonimato.** Números iguais mostram que as contas batem certo, não que um ficheiro é anónimo.
 
-## Um pormenor do ARX
+### Um pormenor do ARX
 
 Quando se permite retirar linhas e todas as colunas ficam apagadas, o ARX conta as 500 linhas como retiradas. Sem essa permissão, conta um grupo de 500, como o LETHE. Por isso a comparação só permite retirar linhas quando o ARX não encontra solução sem o fazer.
 
-## Repetir
+### Repetir
 
 Precisa de um JDK 17 ou mais recente e da [`libarx-3.9.2.jar`](https://github.com/arx-deidentifier/arx/releases/tag/v3.9.2) (licença Apache 2.0). Não estão incluídos no repositório.
 

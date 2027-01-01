@@ -16,18 +16,21 @@ Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isol
 ```bash
 pip install -e ".[dev]" playwright && playwright install chromium
 python -m pytest -q
-node --test "tests/js/*.test.js"
+npm ci && npm run check              # ESLint, tipos e testes de JavaScript
 python scripts/gerar_exemplo.py      # refaz docs/exemplo
 python -m http.server -d docs 8000   # ver as páginas
 node scripts/arx/comparar.js JAVA LIBARX_JAR   # comparar com o ARX, ver METODO.md
 ```
 
-Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste que falha.
+ESLint e TypeScript só servem para desenvolver: o site continua sem build nem dependências. Corre `npm run check` e o pytest antes de cada commit. Escreve primeiro o teste que falha.
 
 ## Regras que não se quebram
 
-- Nunca dizer que um ficheiro está "anónimo", "seguro" ou "conforme". Só: ataque conseguido, resistiu a este ataque, não testado.
+- Nunca dizer que um ficheiro está "anónimo", "seguro" ou "conforme". Só: ataque conseguido, resistiu a este ataque, inconclusivo, não testado.
 - Zero registos testados é "não testado", nunca sucesso.
+- Enquanto ficar no ficheiro algum registo por testar, o resultado é "inconclusivo", nunca "resistiu".
+- Os grupos contam pessoas quando há uma coluna que diz de quem é cada registo. `sugerir.js` tem uma contagem rápida própria, que tem de seguir as mesmas regras de `ataques.js`.
+- As regras estão em `METODO.md`. Mudar uma regra é mudar também esse texto e a versão (`pyproject.toml`, `__init__.py`, `relatorio.js`).
 - Com ficheiros do utilizador, ecrã e relatório mostram só contagens e nomes de colunas. Nomes de pessoas só na demo fictícia.
 - Nada sai do browser. A CSP tem `connect-src 'none'` e não admite scripts nem estilos no HTML. Sem bibliotecas externas nem passo de compilação.
 - Generalizar sempre os dois ficheiros antes de ligar. Só um daria uma falsa proteção.
@@ -37,9 +40,9 @@ Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste
 
 ## Estado em 01/01/2027
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`).
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0, ainda por publicar).
 
-O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica logo a pasta `docs/` no GitHub Pages.
+O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica a pasta `docs/`. O workflow só publica depois de os testes passarem, mas isso exige mudar Settings > Pages > Source para "GitHub Actions". Enquanto estiver em "Deploy from a branch", o GitHub publica sem esperar.
 
 Por fazer:
 - Opcional: comando `lethe attack`.

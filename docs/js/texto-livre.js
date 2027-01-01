@@ -133,7 +133,7 @@
       const certo = proprio(p) && !N.AMBIGUOS.has(p.n);
       const junto = partes.length > 1;
       const conhecidos = partes.slice(1).some((x) => apelido(x) || proprio(x));
-      let aceita = false;
+      let aceita;
       if (titulo) aceita = destaca(p) || proprio(p) || apelido(p);
       else if (certo) aceita = destaca(p) || grito || junto || p.t.length > 3;
       else if (proprio(p)) aceita = (junto && conhecidos) || (pista && (destaca(p) || grito) && !(FRACAS.has(antes.n) && antes.n !== 'com'));
@@ -227,8 +227,26 @@
 
   // Cada achado é apagado do texto antes da procura seguinte, sem mudar as posições.
   /** @returns {Achado[]} */
-  function encontrar(valor, soFormatos = false) {
-    let texto = String(valor ?? '');
+  function encontrar(valor, formatos = false) {
+    const texto = String(valor ?? '');
+    if (texto.length <= PEDACO) return encontrarEm(texto, formatos);
+    // Aos pedaços, para uma célula enorme não prender a página. Corta-se no fim de uma linha, de uma frase ou de uma palavra.
+    const r = [];
+    for (let i = 0; i < texto.length;) {
+      let p = texto.slice(i, i + PEDACO);
+      if (i + PEDACO < texto.length) {
+        const corte = [p.lastIndexOf('\n'), p.lastIndexOf('. '), p.lastIndexOf(' ')].find((x) => x > PEDACO / 2);
+        if (corte) p = p.slice(0, corte + 1);
+      }
+      for (const a of encontrarEm(p, formatos)) r.push({ tipo: a.tipo, inicio: a.inicio + i, fim: a.fim + i });
+      i += p.length;
+    }
+    return r;
+  }
+
+  const PEDACO = 2000;
+  /** @returns {Achado[]} */
+  function encontrarEm(texto, formatos) {
     /** @type {Achado[]} */
     const r = [];
     const guardar = (/** @type {Achado} */ a) => {
@@ -245,7 +263,7 @@
         guardar({ tipo, inicio, fim: inicio + v.length });
       }
     }
-    if (!soFormatos && /\p{L}/u.test(texto)) for (const f of [moradas, organizacoes, nomes]) f(texto).forEach(guardar);
+    if (!formatos && /\p{L}/u.test(texto)) for (const f of [moradas, organizacoes, nomes]) f(texto).forEach(guardar);
     return r.sort((a, b) => a.inicio - b.inicio);
   }
 
@@ -254,32 +272,42 @@
   const soFormatos = (c) => c.papel === 'qi';
   const procuravel = (c) => c.papel === 'outro' || c.papel === 'sensivel' || (c.papel === 'qi' && c.tipo === 'categoria');
 
+  // A página volta a procurar a cada mudança. Guarda-se o que já se encontrou em cada coluna do ficheiro,
+  // e desaparece com ele da memória.
+  const feitos = new WeakMap();
+  function achadosDe(linhas, coluna, formatos) {
+    if (!feitos.has(linhas)) feitos.set(linhas, new Map());
+    const chave = `${formatos ? 1 : 0}${coluna}`;
+    const doFicheiro = feitos.get(linhas);
+    if (!doFicheiro.has(chave)) {
+      const porValor = new Map();
+      for (const l of linhas) if (!porValor.has(l[coluna])) porValor.set(l[coluna], encontrar(l[coluna], formatos));
+      doFicheiro.set(chave, porValor);
+    }
+    return doFicheiro.get(chave);
+  }
+
   function procurar(linhas, colunas) {
     return colunas.filter(procuravel).map((c) => {
       const contagens = {};
-      const vistos = new Map();
-      for (const l of linhas) {
-        const v = l[c.coluna];
-        let tipos = vistos.get(v);
-        if (!tipos) vistos.set(v, tipos = encontrar(v, soFormatos(c)).map((a) => a.tipo));
-        for (const t of tipos) contagens[t] = (contagens[t] || 0) + 1;
-      }
-      return { coluna: c.coluna, contagens: Object.fromEntries(Object.entries(contagens).sort()) };
-    }).filter((x) => Object.keys(x.contagens).length);
+      const porValor = achadosDe(linhas, c.coluna, soFormatos(c));
+      for (const l of linhas) for (const a of porValor.get(l[c.coluna])) contagens[a.tipo] = (contagens[a.tipo] || 0) + 1;
+      return { coluna: c.coluna, formatos: soFormatos(c), contagens: Object.fromEntries(Object.entries(contagens).sort()) };
+    }).filter((x) => Object.keys(x.contagens).length).map(({ formatos, ...x }) => (formatos ? { ...x, formatos } : x));
   }
 
   const trocar = (valor, achados) => achados.reduceRight((t, a) => `${t.slice(0, a.inicio)}[${a.tipo}]${t.slice(a.fim)}`, String(valor ?? ''));
 
-  // "achados" vem de procurar(): só se tapam os tipos encontrados em cada coluna e não excluídos.
-  function tapar(linhas, achados, fora = []) {
-    const planos = achados.map((a) => (typeof a === 'string' ? { coluna: a, tipos: null } : { coluna: a.coluna, tipos: new Set(Object.keys(a.contagens).filter((t) => !fora.includes(t))) }));
-    const vistos = planos.map(() => new Map());
+  // onde: nomes de colunas ou o que procurar() devolveu. quer: que tipos se tapam.
+  function tapar(linhas, onde, quer = (_tipo) => true) {
+    const planos = onde.map((a) => (typeof a === 'string' ? { coluna: a } : a)).map(({ coluna, formatos = false }) => {
+      const novos = new Map();
+      for (const [v, achados] of achadosDe(linhas, coluna, formatos)) novos.set(v, trocar(v, achados.filter((a) => quer(a.tipo))));
+      return { coluna, novos };
+    });
     return linhas.map((l) => {
       const nova = { ...l };
-      planos.forEach(({ coluna, tipos }, k) => {
-        if (!vistos[k].has(l[coluna])) vistos[k].set(l[coluna], trocar(l[coluna], encontrar(l[coluna]).filter((a) => !tipos || tipos.has(a.tipo))));
-        nova[coluna] = vistos[k].get(l[coluna]);
-      });
+      for (const { coluna, novos } of planos) nova[coluna] = novos.get(l[coluna]);
       return nova;
     });
   }

@@ -94,6 +94,42 @@ A amplitude interquartil é a distância entre o valor abaixo do qual está um q
 
 **O que não veem:** um valor errado mas possível, datas com dia e mês trocados que continuem válidas, e colunas em contradição entre si. Numa coluna de texto, um "N/A" conta nos ataques como um valor igual aos outros.
 
+## Dados no meio do texto
+
+Em colunas de texto, o LETHE procura dados pessoais e troca-os por etiquetas, como `[NOME]`. Não usa inteligência artificial nem serviços externos: são regras, listas e dígitos de controlo, tudo no browser.
+
+- **Por formato:** email, IBAN, telefone português, NIF, código postal, matrícula e números de documento (cartão de cidadão, BI, NISS, utente, passaporte e carta de condução). IBAN e NIF só contam se o dígito de controlo estiver certo. Um número de documento sem essa prova só conta ao lado da palavra que o anuncia.
+- **Data de nascimento:** só quando o texto diz que o é, por exemplo "nascido a". As outras datas não contam.
+- **Nomes:** uma lista escrita à mão de nomes e apelidos frequentes em Portugal, incluindo nomes de origem brasileira, africana, ucraniana e indiana, junto com títulos ("Dra.") e palavras próximas ("filho", "em nome de"). Nomes que também são palavras, como Clara ou Rosa, precisam de mais um sinal.
+- **Moradas:** tipo de via com nome e número de porta, ou depois de "mora em" e semelhantes.
+- **Organizações:** palavras como "Hospital" ou "Escola" seguidas de nome próprio, ou formas jurídicas como "Lda.". Uma organização não é uma pessoa: o LETHE avisa, mas só a tapa a pedido, e não conta como forma de expor alguém.
+
+Numa coluna que ajuda a identificar só se procuram os formatos, para não trocar um concelho por "[NOME]" e mudar os ataques.
+
+### O que acerta e o que falha
+
+Medido em 200 textos fictícios (`tests/fixtures/detecao-controlo.txt`), escritos à parte por um agente de IA que não viu as regras. As regras foram afinadas só com outro conjunto (`detecao-treino.txt`) e ficaram fechadas antes de uma única medição. As falhas não foram usadas para as melhorar.
+
+| Dado | Tapados por inteiro |
+|---|---|
+| Nomes `[NOME]` | 73 de 78 |
+| Moradas `[MORADA]` | 18 de 21 |
+| Organizações `[ORGANIZACAO]` | 17 de 20 |
+| Documentos `[DOCUMENTO]` | 12 de 13 |
+| Datas de nascimento `[NASCIMENTO]` | 9 de 10 |
+| Telefones `[TELEFONE]` | 12 de 12 |
+| Códigos postais `[POSTAL]` | 11 de 11 |
+| Emails `[EMAIL]` | 10 de 10 |
+| NIF `[NIF]` | 10 de 10 |
+| IBAN `[IBAN]` | 10 de 10 |
+| Matrículas `[MATRICULA]` | 10 de 10 |
+
+No total, 192 de 205. Das 80 linhas sem dados pessoais, 2 tiveram um aviso errado.
+
+**Estes números não garantem nada em ficheiros reais.** A amostra é pequena e artificial: com 10 casos por tipo, uma falha muda o resultado em 10 pontos. Em textos reais, com mais erros e abreviaturas, conta com mais falhas.
+
+**O que costuma escapar:** nomes fora da lista e sem apelido conhecido, alcunhas, iniciais, moradas sem tipo de via ou sem número, organizações conhecidas só pela marca, números com erros e texto noutras línguas. Uma descrição como "o único farmacêutico da aldeia" identifica alguém e não é detetada. Num texto com mais de 2000 caracteres, um dado cortado entre dois pedaços pode escapar.
+
 ## Limites dos ficheiros
 
 | Limite | Valor |

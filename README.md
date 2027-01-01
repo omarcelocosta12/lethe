@@ -40,7 +40,7 @@ With your own file, LETHE also:
 - **flags possible data errors**, such as missing, invalid or outlying values, separately from the risk to people;
 - **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
 - **shows which columns expose people the most**;
-- **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;
+- **finds personal data inside free text in Portuguese**, such as names, addresses, phone numbers and document numbers, and covers it;
 - **saves a fixed CSV and a report** for a data protection officer, with pseudonyms (HMAC) if you want them.
 
 If someone has several records, LETHE counts people, not records. And if it cannot test everything, it says "Inconclusive" instead of "Withstood". The rules are in [`METODO.md`](METODO.md), in Portuguese.
@@ -82,7 +82,7 @@ npm ci && npm run check
 - **You choose what each column is.** LETHE suggests it, but a wrong choice changes the result.
 - **Confidence in a suggestion is a rule, not a probability.** Its accuracy has not been measured on real files.
 - **Files have limits:** 50 MB, 300,000 records and 4 million cells.
-- **It does not find names inside free text.** Check columns such as notes yourself.
+- **It misses some personal data inside free text.** In [200 fictional notes](METODO.md#o-que-acerta-e-o-que-falha) it fully covered 192 of 205 items, and 73 of 78 names. Expect more misses in real files, so check columns such as notes yourself.
 - **It is not the first tool in this field.** [ARX](https://github.com/arx-deidentifier/arx) is far more complete for real anonymisation work. [Anonymeter](https://github.com/statice/anonymeter) measures the same three risks in synthetic data. LETHE is for showing the problem quickly, in Portuguese and English.
 
 Nothing here is legal advice.

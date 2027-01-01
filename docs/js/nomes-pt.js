@@ -71,7 +71,7 @@
     esteves estrela evangelista evora falcao faria farinha faustino feio feitosa felix fernandes ferraz ferreira ferro fidalgo
     figueira figueiredo filipe fiuza flores fonseca fontes fragoso fraga franca franco freire freitas frade frazao furtado gago galvao gama garcia garrido gaspar
     geraldes gil girao godinho gois gomes goncalves gonzaga gouveia graca gracio granja guedes guerra guerreiro guimaraes gusmao
-    henriques inacio jacinto januario jardim jesus jorge justo lacerda ladeira lage lameira lança laranjeira leal leao leitao leite lemos lima lino lisboa
+    henriques inacio jacinto januario jardim jesus jorge justo lacerda ladeira lage lameira lanca laranjeira leal leao leitao leite lemos lima lino lisboa
     lobato lobo lopes loureiro lourenco lucas luis luz macedo machado maciel madeira madureira magalhaes maia malheiro mansos marinho
     marques martins mascarenhas mata mateus matias matos mauricio medeiros meireles melo mello mendes mendonca menezes meneses
     mesquita miguel milheiro miranda monteiro morais moraes morgado moreira mota moura mourao moutinho moniz nabais narciso nascimento
@@ -82,9 +82,9 @@
     salazar saldanha sales salgado salgueiro salvador sampaio sanches santana santiago santos saraiva sardinha sarmento seabra seixas
     semedo sequeira serra serrano serrao severino silva silveira silvestre silvino simao simoes soares sobral sousa souza tavares
     teixeira teles telles temudo toledo tome torres trindade urbano vale valente valentim valerio varela vargas vasconcelos vaz veiga
-    veloso ventura veríssimo verissimo vicente vidal viegas vieira vilar vilas vilela vilhena vinagre virtudes vital xavier zagalo
+    veloso ventura verissimo vicente vidal viegas vieira vilar vilas vilela vilhena vinagre virtudes vital xavier zagalo
     bandeira barbieri bezerra cavalcanti cavalcante farias ferrari nogueirol queiroga quadros rezende teodoro vasques
-    andrade delgado fortes gomes evora lopes monteiro pina semedo sanha djalo balde camara embalo mane mendy cassama baldé ca ie
+    andrade delgado fortes gomes evora lopes monteiro pina semedo sanha djalo balde camara embalo mane mendy cassama ca ie
     kovalenko kovalchuk shevchenko bondarenko tkachenko kravchenko melnyk boyko koval lysenko petrenko savchenko ivanov ivanova
     petrov popescu popa ionescu ionita munteanu rusu ciobanu
     patel singh kaur sharma kumar gurung thapa rai shrestha khan hossain islam rahman ahmed ali begum das gupta adhikari
@@ -93,11 +93,11 @@
 
   // Palavras comuns, lugares ou marcas que também são nomes. Sozinhas não chegam.
   const AMBIGUOS = lista(`
-    marco clara rosa luz gloria graca vitoria salvador santiago felicidade esperanca assuncao ascensao conceicao carmo lourdes
-    nazare piedade perpetua violeta iris aurora estela regina norma roque gil justo justino romana romano roman domingos valente celeste candida
+    marco clara rosa luz gloria graca vitoria salvador santiago felicidade assuncao ascensao conceicao carmo lourdes
+    nazare piedade perpetua violeta iris aurora estela regina norma roque gil justo justino romana roman domingos valente celeste candida
     candido clemente constanca mercedes urbano junior aparecida rosario benvinda ali li lin yan wei ming chen ram raj das mei
     gina lia dina lina mara isa eva florin jean mary sabino silvestre tome xavier custodia amaro severino narciso olinda angelica
-    marina esmeralda augusta benedita granada emma aurea asha kiran sita elza cassandra jordana samara natalina narcisa faustino
+    marina esmeralda augusta benedita emma aurea asha kiran sita elza cassandra jordana samara natalina faustino
   `);
 
   global.LetheNomes = { PROPRIOS, APELIDOS, AMBIGUOS };

@@ -1,3 +1,3 @@
 """LETHE — deteção de dados pessoais, pseudonimização e medição de risco de reidentificação em CSV."""
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

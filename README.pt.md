@@ -40,7 +40,7 @@ Com um ficheiro teu, o LETHE também:
 - **avisa de possíveis erros nos dados**, como valores em falta, inválidos ou muito afastados, à parte do risco para as pessoas;
 - **sugere a melhor correção**: a que resiste aos ataques testados com a menor perda de detalhe, poupando a coluna que mais te faz falta;
 - **mostra que colunas mais expõem as pessoas**;
-- **encontra emails, telefones, NIF e IBAN no meio do texto**, e tapa-os;
+- **encontra dados pessoais no meio de texto em português**, como nomes, moradas, telefones e números de documento, e tapa-os;
 - **guarda um CSV corrigido e um relatório** para o DPO, com pseudónimos (HMAC) se quiseres.
 
 Se alguém tiver vários registos, o LETHE conta pessoas e não registos. E se não conseguir testar tudo, diz "Inconclusivo" em vez de "Resistiu". As regras estão no [`METODO.md`](METODO.md).
@@ -82,7 +82,7 @@ npm ci && npm run check
 - **És tu que dizes o que é cada coluna.** O LETHE sugere, mas uma escolha errada muda o resultado.
 - **A confiança de uma sugestão é uma regra, não uma probabilidade.** A taxa de acerto não foi medida em ficheiros reais.
 - **Os ficheiros têm limites:** 50 MB, 300 000 registos e 4 milhões de células.
-- **Não encontra nomes dentro de texto livre.** Vê tu colunas como as observações.
+- **Falha alguns dados pessoais dentro de texto livre.** Em [200 textos fictícios](METODO.md#o-que-acerta-e-o-que-falha) tapou por inteiro 192 de 205 dados, e 73 de 78 nomes. Conta com mais falhas em ficheiros reais e vê tu colunas como as observações.
 - **Não é a primeira ferramenta da área.** O [ARX](https://github.com/arx-deidentifier/arx) é muito mais completo para anonimizar dados a sério. O [Anonymeter](https://github.com/statice/anonymeter) mede os mesmos três riscos em dados sintéticos. O LETHE serve para mostrar o problema depressa e em português.
 
 Nada aqui substitui aconselhamento jurídico.

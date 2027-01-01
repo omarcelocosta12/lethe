@@ -5,7 +5,7 @@
 
   function validarNif(valorBruto) {
     const digitos = String(valorBruto == null ? '' : valorBruto).replace(/\D/g, '');
-    if (digitos.length !== 9) return false;
+    if (digitos.length !== 9 || digitos[0] === '0') return false;
     const pesos = [9, 8, 7, 6, 5, 4, 3, 2];
     let soma = 0;
     for (let i = 0; i < 8; i++) soma += Number(digitos[i]) * pesos[i];
@@ -40,7 +40,7 @@
 
   const TELEFONE_RE = /^(?:\+351|00351)?(2\d{8}|9\d{8})$/;
   function validarTelefone(valorBruto) {
-    const valor = String(valorBruto == null ? '' : valorBruto).replace(/\s+/g, '');
+    const valor = String(valorBruto == null ? '' : valorBruto).replace(/[\s-]+/g, '');
     return TELEFONE_RE.test(valor);
   }
 

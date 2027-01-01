@@ -78,8 +78,18 @@
     return r.sort((a, b) => a.perda - b.perda);
   }
 
-  // Funde os códigos das colunas num só número de grupo por linha.
-  function agrupar(listas, n) {
+  // Números em vez de textos, para as contagens rápidas.
+  function codificar(valores) {
+    const m = new Map();
+    return valores.map((v) => {
+      if (!m.has(v)) m.set(v, m.size);
+      return m.get(v);
+    });
+  }
+
+  // Funde os códigos das colunas num só número de grupo por linha. Os tamanhos contam
+  // pessoas, tal como em LetheAtaques; sem `pessoas`, cada linha é uma.
+  function agrupar(listas, n, pessoas) {
     let grupo = new Array(n).fill(0);
     for (const lista of listas) {
       const novos = new Map();
@@ -91,34 +101,39 @@
       });
     }
     const tamanhos = [];
-    for (const g of grupo) if (g >= 0) tamanhos[g] = (tamanhos[g] || 0) + 1;
+    const vistas = new Set();
+    grupo.forEach((g, i) => {
+      if (g < 0) return;
+      if (pessoas) {
+        const par = g * n + pessoas[i];
+        if (vistas.has(par)) return;
+        vistas.add(par);
+      }
+      tamanhos[g] = (tamanhos[g] || 0) + 1;
+    });
     return { grupo, tamanhos };
   }
 
-  async function sugerir(linhas, { colunas, auxiliar, importante }) {
+  async function sugerir(linhas, { colunas, auxiliar, importante, pessoa = null }) {
     const qis = colunas.filter((c) => c.papel === 'qi');
     const outras = colunas.filter((c) => c.papel === 'outro' || c.papel === 'sensivel').map((c) => c.coluna);
     const originais = Object.fromEntries(qis.map((c) => [c.coluna, 'original']));
-    const testar = (niveis, minimo, tirarUnicos) => N.analisar(linhas, {
-      colunas: colunas.map((c) => ({ ...c, nivel: niveis[c.coluna] || c.nivel })), minimo, tirarUnicos, auxiliar,
+    const testar = (niveis, minimo, tirarUnicos, tirarIlegiveis) => N.analisar(linhas, {
+      colunas: colunas.map((c) => ({ ...c, nivel: niveis[c.coluna] || c.nivel })), minimo, tirarUnicos, tirarIlegiveis, auxiliar, pessoa,
     });
     const falha = (r) => [r.isolar.estado, r.ligar.estado, r.inferir.estado].includes('conseguido');
+    const resiste = (r) => !falha(r) && r.porTestar === 0 && r.isolar.testadas > 0 && r.estadoIsolar !== 'conseguido';
+    // Nenhuma correção resolve um pseudónimo repetido nem uma lista com valores ilegíveis.
+    const duvida = (r) => [r.estadoIsolar, r.ligar.estado, r.inferir.estado].includes('inconclusivo');
+    const semMudar = { niveis: originais, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, perda: 0 };
 
-    const inicial = testar(originais, 1, false);
-    if (!falha(inicial) && inicial.estadoIsolar === 'resistiu') {
-      return { resultado: 'ja_resiste', niveis: originais, minimo: 1, tirarUnicos: false, perda: 0, culpadas: [] };
-    }
+    const inicial = testar(originais, 1, false, false);
+    if (resiste(inicial)) return { resultado: 'ja_resiste', ...semMudar, duvida: duvida(inicial), culpadas: [] };
 
     const inteira = tabelaNiveis(linhas, qis, importante);
     const tabela = aparar(inteira);
-    const codigosOutras = outras.map((c) => {
-      const m = new Map();
-      return linhas.map((l) => {
-        const v = G.normalizarTexto(l[c]);
-        if (!m.has(v)) m.set(v, m.size);
-        return m.get(v);
-      });
-    });
+    const codigosOutras = outras.map((c) => codificar(linhas.map((l) => G.normalizarTexto(l[c]))));
+    const pessoas = pessoa === null ? null : codificar(linhas.map((l) => G.normalizarTexto(l[pessoa])));
     const inicio = performance.now();
     let pausa = inicio;
     let completa = null;
@@ -133,17 +148,18 @@
         pausa = performance.now();
       }
       const codigos = indices.map((n, i) => tabela[i][n].codigos);
-      const { grupo, tamanhos } = agrupar(codigos, linhas.length);
-      const todas = agrupar([...codigos, ...codigosOutras], linhas.length);
+      const { grupo, tamanhos } = agrupar(codigos, linhas.length, pessoas);
+      const todas = agrupar([...codigos, ...codigosOutras], linhas.length, pessoas);
+      const tirarIlegiveis = grupo.some((g) => g < 0);
       for (const [minimo, tirarUnicos] of [[1, false], [MINIMO, false], [1, true], [MINIMO, true]]) {
-        const fica = (i) => grupo[i] < 0 || minimo === 1 || tamanhos[grupo[i]] >= minimo;
+        const fica = (i) => grupo[i] >= 0 && tamanhos[grupo[i]] >= minimo;
         let mantidas = 0;
         let unicoQi = false;
         let unicoTodas = false;
         for (let i = 0; i < linhas.length; i++) {
           if (!fica(i)) continue;
-          const soQi = grupo[i] >= 0 && tamanhos[grupo[i]] === 1;
-          const soTodas = todas.grupo[i] >= 0 && todas.tamanhos[todas.grupo[i]] === 1;
+          const soQi = tamanhos[grupo[i]] === 1;
+          const soTodas = todas.tamanhos[todas.grupo[i]] === 1;
           if (tirarUnicos && (soQi || soTodas)) continue;
           mantidas++;
           if (soQi) unicoQi = true;
@@ -155,31 +171,32 @@
         // Aqui mantidas pode ser otimista (falta repetir até estabilizar), por isso só serve para afastar.
         if (!melhora(total(perdas, mantidas, linhas.length))) continue;
         const niveis = Object.fromEntries(qis.map((c, i) => [c.coluna, tabela[i][indices[i]].nivel]));
-        const r = testar(niveis, minimo, tirarUnicos);
+        const r = testar(niveis, minimo, tirarUnicos, tirarIlegiveis);
         const valor = total(perdas, r.mantidos.length, linhas.length);
         if (falha(r) || r.mantidos.length < linhas.length * (1 - RETIRAR_MAXIMO) || !melhora(valor)) continue;
-        const solucao = { niveis, minimo, tirarUnicos, perda: valor };
-        if (r.estadoIsolar === 'resistiu') completa = solucao;
+        const solucao = { niveis, minimo, tirarUnicos, tirarIlegiveis, perda: valor, duvida: duvida(r) };
+        if (resiste(r)) completa = solucao;
         else if (!parcial || valor < parcial.perda) parcial = solucao;
       }
     }
     if (completa) return { resultado: 'resiste', ...completa, completa: acabou, culpadas: [] };
     // Sem solução completa: as outras colunas ainda tornam alguém único por si só.
-    const culpadas = outras.filter((c, i) => agrupar([codigosOutras[i]], linhas.length).tamanhos.includes(1));
+    const culpadas = outras.filter((c, i) => agrupar([codigosOutras[i]], linhas.length, pessoas).tamanhos.includes(1));
     if (parcial) return { resultado: 'parcial', ...parcial, completa: acabou, culpadas };
-    return { resultado: 'nada', niveis: originais, minimo: 1, tirarUnicos: false, perda: 0, completa: acabou, culpadas };
+    return { resultado: 'nada', ...semMudar, completa: acabou, culpadas };
   }
 
-  function exposicao(linhas, colunas) {
+  function exposicao(linhas, colunas, pessoa = null) {
     const qis = colunas.filter((c) => c.papel === 'qi');
     const config = Object.fromEntries(qis.map((c) => [c.coluna, { tipo: c.tipo, nivel: 'original' }]));
     const l = G.generalizarLinhas(linhas, config);
     const nomes = qis.map((c) => c.coluna);
-    const antes = A.isolar(l, nomes).unicas;
+    const quem = pessoa === null ? undefined : (_l, i) => G.normalizarTexto(linhas[i][pessoa]);
+    const antes = A.isolar(l, nomes, quem).unicas;
     return nomes
       .map((coluna) => {
         const resto = nomes.filter((n) => n !== coluna);
-        return { coluna, antes, sem: resto.length ? A.isolar(l, resto).unicas : 0 };
+        return { coluna, antes, sem: resto.length ? A.isolar(l, resto, quem).unicas : 0 };
       })
       .sort((a, b) => a.sem - b.sem);
   }

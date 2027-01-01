@@ -6,7 +6,7 @@ Ferramenta de teste de reidentificação, em português e inglês. Serve para mo
 
 - `docs/ataque.html`: demo LETHE Red Team, só com dados fictícios. UI em `ataque-ui.js`, textos em `textos.js`.
 - `docs/index.html`: ficheiros próprios (CSV e Excel). UI em `lethe-ui.js`, textos em `textos-lethe.js`; o que lá faltar vem de `textos.js`.
-- `src/lethe/`: linha de comandos em Python (scan, pseudonymize, risk, report). Não tem os três ataques.
+- `src/lethe/`: linha de comandos em Python (scan, pseudonymize, risk, report). Não tem os três ataques. Manual em `COMANDOS.md`.
 - `docs/` é a pasta do GitHub Pages: tudo o que lá estiver fica público.
 
 Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isolar, ligar, inferir), `analise.js` (ficheiro qualquer), `sugerir.js` (correção com menor perda), `texto-livre.js` (dados no meio do texto). `xlsx.js` lê Excel sem bibliotecas, mas usa o DOMParser do browser.
@@ -19,6 +19,7 @@ python -m pytest -q
 node --test "tests/js/*.test.js"
 python scripts/gerar_exemplo.py      # refaz docs/exemplo
 python -m http.server -d docs 8000   # ver as páginas
+node scripts/arx/comparar.js JAVA LIBARX_JAR   # comparar com o ARX, ver METODO.md
 ```
 
 Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste que falha.
@@ -36,13 +37,12 @@ Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste
 
 ## Estado em 31/12/2026
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas.
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`).
 
 Por fazer:
 1. Tornar o repositório público e ativar o GitHub Pages (`main`, `/docs`). Só o Marcelo decide.
 2. Confirmar que os links da demo no README abrem.
-3. Comparar os resultados do exemplo com o ARX e registar em `METODO.md`.
-4. Opcional: comando `lethe attack`.
+3. Opcional: comando `lethe attack`.
 
 As Guidelines 02/2026 do CEPD eram um rascunho. Verificar se já há versão final antes de mexer nas referências. Os parágrafos citados vêm de uma leitura assistida e convém confirmá-los no original.
 

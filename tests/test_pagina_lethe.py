@@ -363,5 +363,7 @@ def test_procura_incompleta_nao_afirma_que_nao_ha_solucao(pagina):
     carregar(pagina, cab + "\n" + "".join(
         ";".join(str((i * i * (c + 3) + i * 7) % (41 + c)) for c in range(12)) + "\n" for i in range(500)))
     pagina.click("#atacar")
+    # Relógio que salta 5 s por leitura: o limite de tempo esgota-se sempre, seja qual for o computador.
+    pagina.evaluate("() => { let agora = 0; performance.now = () => (agora += 5000); }")
     pagina.click("#sugerir")
     pagina.wait_for_function("() => document.getElementById('sugestao').innerText.includes('a tempo')", timeout=9000)

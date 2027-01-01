@@ -15,7 +15,6 @@
   --pauta: #b3c3da;
   --marcador: #ffdb4d;
   --alarme: #a81e2d;
-  --firme: #0a5f4b;
 }
 
 * { box-sizing: border-box; }
@@ -89,7 +88,8 @@ thead th { font-size: .875rem; font-weight: 500; color: var(--tinta-suave); vert
 .ataque h2, .corrigir h2, .limites h2 { font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem); font-weight: 750; letter-spacing: -.015em; }
 .veredito { display: inline-block; margin-top: 1rem; font-weight: 700; }
 [data-estado="conseguido"] { color: var(--alarme); }
-[data-estado="resistiu"] { color: var(--firme); }
+/* Sem verde: resistir a estes testes não quer dizer que não há risco. */
+[data-estado="resistiu"] { color: var(--tinta); }
 [data-estado="nao_testado"] { color: var(--tinta-suave); }
 [data-estado="inconclusivo"] { color: var(--tinta); }
 .medida { font-size: 1.25rem; margin-top: .35rem; }

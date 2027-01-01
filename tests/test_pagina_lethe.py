@@ -615,3 +615,84 @@ def test_acessibilidade_sem_falhas_graves(pagina, idioma):
     pagina.evaluate(axe.read_text(encoding="utf-8"))
     falhas = pagina.evaluate("axe.run().then(r => r.violations.filter(v => v.impact !== 'minor').map(v => [v.id, v.impact, v.nodes.length]))")
     assert falhas == []
+
+
+def test_resumo_do_exemplo(pagina):
+    resumo = pagina.inner_text("#painel")
+    for x in ("Foram conseguidos 3 dos 3 ataques", "500", "494", "199"):
+        assert x in resumo
+    assert "ficheiro original" in resumo.lower()
+    pagina.select_option("#nivel-0", "ano") if pagina.locator("#nivel-0").count() else pagina.locator("#niveis select").first.select_option("ano")
+    assert "com as correções" in pagina.inner_text("#painel").lower()
+
+
+def test_resumo_nunca_da_uma_nota_nem_usa_verde(pagina):
+    texto = pagina.inner_text("#painel").lower()
+    assert not re.search(r"pontuação|(?<!nem dá uma )nota global|\d+ ?/ ?(10|100)\b|risco (baixo|médio|alto)", texto)
+    carregar(pagina, "sexo;turma\n" + "F;a\n" * 20)
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .veredito") == "Resistiu a este ataque"
+    for s in ("#isolar .veredito", "#comparacao .res", "#painel [data-estado=resistiu]"):
+        r, g, b = map(int, re.findall(r"\d+", pagina.eval_on_selector(s, "e => getComputedStyle(e).color"))[:3])
+        assert not (g > r and g > b), s
+    assert "Ainda não dá para concluir" in pagina.inner_text("#painel")
+
+
+def test_cada_ataque_diz_o_metodo_os_limites_e_o_que_fazer(pagina):
+    for a in ("isolar", "ligar", "inferir"):
+        assert pagina.locator(f"#{a} .acoes li").count() >= 1
+        pagina.click(f"#{a} details summary")
+        assert len(pagina.inner_text(f"#{a} details")) > 150
+    # Mexer numa correção não fecha o que se estava a ler.
+    pagina.check("#c-unicos")
+    assert pagina.locator("#isolar details[open]").count() == 1
+
+
+def test_recomendacoes_mudam_com_o_que_falta(pagina):
+    carregar(pagina, "sexo;turma\nF;a\nF;a\n")
+    pagina.click("#atacar")
+    assert "junta uma lista" in pagina.inner_text("#ligar .acoes").lower()
+    assert "marca uma coluna" in pagina.inner_text("#inferir .acoes").lower()
+
+
+def test_qualidade_separada_do_risco_e_sem_valores(pagina):
+    linhas = "".join(f"{20 + i % 40};F;Zona{i % 3}\n" for i in range(40))
+    carregar(pagina, "idade;sexo;zona\n" + linhas + "segredo;F;zona1\n999;;Zona2\n")
+    q = pagina.inner_text("#qualidade")
+    assert "4 avisos" in q or "5 avisos" in q
+    pagina.click("#qualidade summary")
+    tabela = pagina.inner_text("#qualidade-tabela")
+    assert "idade" in tabela and "por testar" in tabela
+    assert "segredo" not in tabela and "999" not in tabela
+    pagina.click("#atacar")
+    assert "afastad" not in pagina.inner_text("#resultados")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    for x in ("Qualidade dos dados", "Resumo", "O que fazer"):
+        assert x in rel
+    assert "segredo" not in rel and "999" not in rel
+
+
+def test_ficheiro_sem_problemas_de_qualidade(pagina):
+    carregar(pagina, "sexo;turma\nF;a\nM;a\n")
+    assert "Nenhum aviso" in pagina.inner_text("#qualidade")
+    assert not pagina.is_visible("#qualidade summary")
+
+
+def test_aviso_de_valor_invalido_diz_o_problema_da_coluna(pagina):
+    linhas = "".join(f"{p[1]};{p[2]}\n" for p in PESSOAS * 5)
+    carregar(pagina, "nif;nascimento\n" + linhas + "123456780;31/02/1980\n")
+    for idioma, nif, data in (("pt", "controlo do NIF", "31 de fevereiro"), ("en", "tax number", "31 February")):
+        ls = pagina.eval_on_selector_all("#qualidade-tabela tbody tr", "l => l.map(x => x.textContent)")
+        assert any("nif" in x and nif in x for x in ls) and any("nascimento" in x and data in x for x in ls), idioma
+        pagina.click("#idioma")
+
+
+def test_relatorio_diz_se_resume_o_original_ou_o_corrigido(pagina):
+    for muda, frase in ((False, "Ficheiro original, sem correções"), (True, "Ficheiro com as correções indicadas")):
+        if muda:
+            pagina.check("#c-unicos")
+        with pagina.expect_download() as d:
+            pagina.click("#guardar-relatorio")
+        assert frase in open(d.value.path(), encoding="utf-8").read()

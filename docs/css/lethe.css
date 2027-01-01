@@ -106,3 +106,25 @@ summary { font-weight: 650; cursor: pointer; padding-block: .6rem; width: fit-co
   .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .propria-form { grid-template-columns: 2fr 2fr auto; }
 }
+
+/* painel de resultados e qualidade */
+.painel { margin-top: 0; }
+.versao { margin-top: .4rem; color: var(--tinta-suave); }
+.geral { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; max-width: 46rem; }
+.painel .res { font-weight: 650; }
+.painel td, .painel tbody th, #qualidade-tabela td, #qualidade-tabela tbody th { padding-block: .9rem; }
+.painel tbody th, .painel .res { white-space: nowrap; }
+.painel td, .painel tbody th { padding-right: 1.5rem; }
+#qualidade-tabela tbody th { min-width: 12rem; }
+.painel .nota { margin-top: 1.5rem; max-width: 46rem; }
+.seguir { display: inline-block; font-weight: 650; padding-block: .6rem; margin-top: .75rem; }
+.detalhes h3 { font-size: 1rem; font-weight: 700; margin-top: 1.5rem; }
+.detalhes h4 { font-size: 1rem; font-weight: 650; margin-block: 1rem 0; }
+.detalhes ul { margin-top: .4rem; padding-left: 1.2rem; max-width: 34rem; }
+.detalhes li + li { margin-top: .4rem; }
+.detalhes details { margin-top: 1rem; }
+.detalhes details p { max-width: 34rem; }
+#qualidade, #painel, #corrigir, .ataque { scroll-margin-top: 1rem; }
+@media (max-width: 52rem) {
+  .painel td, .painel tbody th, #qualidade-tabela td, #qualidade-tabela tbody th { padding: 0; }
+}

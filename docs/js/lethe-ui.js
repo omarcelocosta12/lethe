@@ -9,11 +9,12 @@
   const K = window.LetheClassificar;
   const Csv = window.LetheCsv;
   const Ui = window.LetheImportarUi;
+  const Painel = window.LethePainelUi;
   const { criar, escolha, tabelaComparacao } = window.LetheDom;
-  const ATAQUES = ['isolar', 'ligar', 'inferir'];
+  const { ATAQUES } = window.LethePainel;
 
   const estado = {
-    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], proprias: [], livro: null, origem: null, livroLista: null, origemLista: null, lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], exposicao: [], colunas: [], proprias: [], livro: null, origem: null, livroLista: null, origemLista: null, lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
   /** @type {(id: string) => any} os controlos têm tipos diferentes */
@@ -246,7 +247,8 @@
     }));
   }
 
-  function desenharAtaque(id, estadoAtaque, valor, testadas, unidade, explica, extra) {
+  function desenharAtaque(resumo, id, valor, testadas, unidade, explica, extra) {
+    const estadoAtaque = resumo.estados[id];
     const texto = criar('div', 'ataque-texto');
     const v = criar('p', 'veredito', t(estadoAtaque));
     v.dataset.estado = estadoAtaque;
@@ -258,6 +260,8 @@
       texto.append(m);
     }
     texto.append(criar('p', 'explica', explica), criar('p', 'extra', testado ? extra : ''));
+    // Mexer numa correção refaz a secção: o que estava aberto continua aberto.
+    texto.append(Painel.detalhesDe(t, resumo, id, Boolean(el(id).querySelector('details')?.open)));
 
     const prova = criar('div', 'prova');
     const regua = criar('div', testado ? 'regua' : 'regua sem-teste');
@@ -275,6 +279,28 @@
     return daLista ? t('duvida_lista')(daLista) : t('duvida_falta')(r.porTestar);
   }
 
+  const resumir = (r) => window.LethePainel.resumir({
+    colunas: estado.colunas, resultado: r, exposicao: estado.exposicao, mapa: estado.lista ? estado.mapa : {},
+    texto: el('tapar').checked ? [] : estado.achados.map((a) => a.coluna),
+  });
+
+  function paraPainel(r, resumo) {
+    const corrigido = estado.minimo > 1 || estado.tirarUnicos || estado.tirarIlegiveis || estado.colunas.some((c) => c.papel === 'qi' && c.nivel !== 'original');
+    return { resumo, corrigido, colunas: estado.colunas, registos: r.mantidos.length, pessoas: r.pessoas };
+  }
+
+  // Só muda com o ficheiro ou com o que é cada coluna, e pesa em ficheiros grandes.
+  let avaliado = { linhas: null, chave: '', avisos: [] };
+  function qualidade() {
+    const { ficheiro, colunas } = estado;
+    const chave = JSON.stringify(colunas.map((c) => [c.papel, c.tipo]));
+    if (avaliado.linhas !== ficheiro.linhas || avaliado.chave !== chave) {
+      const iguais = ficheiro.avisos.find((a) => a.codigo === 'iguais')?.n || 0;
+      avaliado = { linhas: ficheiro.linhas, chave, avisos: window.LetheQualidade.avaliar(ficheiro.linhas, colunas, { iguais }) };
+    }
+    return avaliado.avisos;
+  }
+
   function desenharResultados() {
     const visivel = estado.atacado && estado.ficheiro && estado.colunas.some((c) => c.papel === 'qi');
     el('resultados').hidden = !visivel;
@@ -282,6 +308,8 @@
     const o = calcular(true);
     const r = calcular(false);
     const vazio = r.mantidos.length === 0;
+    const resumo = resumir(r);
+    Painel.desenharPainel(el('painel'), t, paraPainel(r, resumo));
     const diretos = estado.colunas.filter((c) => c.papel === 'direto').map((c) => c.coluna);
     avisar('diretos', diretos.length ? t('diretos')(diretos.length, enumerar(diretos)) : '');
 
@@ -292,16 +320,16 @@
     const extraIsolar = [comPessoa('isolar_mais')(r.isolar.k, r.isolarTodas.unicas), r.porTestar && r.estadoIsolar === 'conseguido' ? t('fora')(r.porTestar) : ''].join(' ').trim();
     // Quando só o conjunto de todas as colunas isola, é esse o número que interessa mostrar.
     const unicas = r.isolar.unicas || r.isolarTodas.unicas;
-    desenharAtaque('isolar', r.estadoIsolar, unicas, r.isolar.testadas, estado.pessoa === null ? 'unidade_unicos' : 'unidade_unicos_pessoa',
+    desenharAtaque(resumo, 'isolar', unicas, r.isolar.testadas, estado.pessoa === null ? 'unidade_unicos' : 'unidade_unicos_pessoa',
       r.estadoIsolar === 'nao_testado' ? t('nada_testado') : explicaIsolar, extraIsolar);
 
     const n = r.ligar.ligacoes.length;
-    desenharAtaque('ligar', r.ligar.estado, n, r.ligar.testadas, 'unidade_ligados',
+    desenharAtaque(resumo, 'ligar', n, r.ligar.testadas, 'unidade_ligados',
       r.ligar.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'ligar_falta')
         : n ? t('ligar_mau')(enumerar(qis.filter((c) => estado.mapa[c])))
           : r.ligar.estado === 'inconclusivo' ? explicarDuvida(r, r.ligar.excluidas ? 0 : r.ligar.excluidasB) : t('ligar_bom'), t('ligar_mais'));
 
-    desenharAtaque('inferir', r.inferir.estado, r.inferir.reveladas, r.inferir.testadas, 'unidade_expostos',
+    desenharAtaque(resumo, 'inferir', r.inferir.reveladas, r.inferir.testadas, 'unidade_expostos',
       r.inferir.estado === 'nao_testado' ? t(vazio ? 'nada_testado' : 'inferir_falta')
         : r.inferir.reveladas ? t(r.inferir.proximas ? 'inferir_proximo' : 'inferir_mau')(r.inferir.coluna)
           : r.inferir.estado === 'inconclusivo' ? explicarDuvida(r)
@@ -317,8 +345,7 @@
     el('v-minimo').textContent = minimo;
     el('c-minimo').setAttribute('aria-valuetext', minimo);
     el('chave-area').hidden = !paraPseudonimizar().length;
-    const estados = { isolar: r.estadoIsolar, ligar: r.ligar.estado, inferir: r.inferir.estado };
-    avisar('anuncio', ATAQUES.map((id) => `${t(`${id}_titulo`)} ${t(estados[id])}.`).join(' '));
+    avisar('anuncio', ATAQUES.map((id) => `${t(`${id}_titulo`)} ${t(resumo.estados[id])}.`).join(' '));
   }
 
   // Guarda em estado.linhas o ficheiro como vai sair: com ou sem os dados tapados no texto.
@@ -346,9 +373,12 @@
   function desenharExposicao() {
     const qis = estado.colunas.filter((c) => c.papel === 'qi');
     el('exposicao').hidden = qis.length < 2;
+    estado.exposicao = [];
+    if (!qis.length) return;
+    estado.exposicao = window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas, estado.pessoa);
     if (qis.length < 2) return;
     tabelaComparacao(el('exposicao'), t('exposicao_titulo'), ['', t('exposicao_com'), t('exposicao_sem')],
-      window.LetheSugerir.exposicao(estado.ficheiro.linhas, estado.colunas, estado.pessoa).map((x) => [x.coluna, x.antes, x.sem]));
+      estado.exposicao.map((x) => [x.coluna, x.antes, x.sem]));
   }
 
   async function sugerir() {
@@ -385,6 +415,7 @@
     avisar('guardar-aviso', '');
     avisar('sugestao', '');
     desenharRevisao();
+    if (estado.ficheiro) Painel.desenharQualidade(t, qualidade(), estado.colunas);
     procurarTexto();
     desenharMapa();
     desenharNiveis();
@@ -457,6 +488,7 @@
   function guardarRelatorio() {
     const o = calcular(true);
     const r = calcular(false);
+    const resumo = resumir(r);
     const criterios = ['rel_par_isolar', 'rel_par_isolar', 'rel_par_ligar', 'rel_par_inferir'];
     const html = window.LetheRelatorio.gerar({
       nome: estado.ficheiro.nome,
@@ -468,6 +500,12 @@
       colunas: estado.colunas.map((c) => [c.coluna, Ui.nomePapel(t, c), Ui.origem(t, c), tratamentoFinal(c)]),
       resultados: linhasComparacao(o, r).map(([a, b, c, d], i) => [a, b, c, d, t(criterios[i])]),
       utilidade: linhasUtilidade(o, r),
+      versao: t(paraPainel(r, resumo).corrigido ? 'rel_corrigido' : 'p_original'),
+      resumo: Painel.frase(t, resumo),
+      contas: Painel.factos(t, paraPainel(r, resumo)),
+      encontrado: resumo.vulnerabilidades.map((v) => [t(`${v.ataque}_nome`), Painel.vulnerabilidade(t, v)]),
+      acoes: resumo.acoes.map((a) => [t(`${a.ataque}_nome`), Painel.acao(t, a)]),
+      qualidade: Painel.linhasQualidade(t, qualidade(), estado.colunas),
       minimo: t('minimo_valor')(estado.minimo),
       unicos: t(estado.tirarUnicos ? 'rel_sim' : 'rel_nao'),
       fora: r.porTestar,

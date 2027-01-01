@@ -5,11 +5,11 @@ Ferramenta de teste de reidentificação, em português e inglês. Serve para mo
 ## Partes
 
 - `docs/ataque.html`: demo LETHE Red Team, só com dados fictícios. UI em `ataque-ui.js`, textos em `textos.js`.
-- `docs/index.html`: ficheiros próprios (CSV e Excel). UI em `lethe-ui.js`, com as peças das etapas de importação em `importar-ui.js`, textos em `textos-lethe.js`; o que lá faltar vem de `textos.js`.
+- `docs/index.html`: ficheiros próprios (CSV e Excel). UI em `lethe-ui.js`, com as peças das etapas de importação em `importar-ui.js` e as do resumo e da qualidade em `painel-ui.js`, textos em `textos-lethe.js`; o que lá faltar vem de `textos.js`.
 - `src/lethe/`: linha de comandos em Python (scan, pseudonymize, risk, report). Não tem os três ataques. Manual em `COMANDOS.md`.
 - `docs/` é a pasta do GitHub Pages: tudo o que lá estiver fica público.
 
-Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isolar, ligar, inferir), `classificar.js` (o que é cada coluna, com confiança e motivos), `analise.js` (ficheiro qualquer), `sugerir.js` (correção com menor perda), `texto-livre.js` (dados no meio do texto). `xlsx.js` lê Excel sem bibliotecas, mas usa o DOMParser do browser.
+Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isolar, ligar, inferir), `classificar.js` (o que é cada coluna, com confiança e motivos), `analise.js` (ficheiro qualquer), `painel.js` (resumo, vulnerabilidades e o que fazer), `qualidade.js` (possíveis erros dos dados), `sugerir.js` (correção com menor perda), `texto-livre.js` (dados no meio do texto). `xlsx.js` lê Excel sem bibliotecas, mas usa o DOMParser do browser.
 
 ## Comandos
 
@@ -34,6 +34,8 @@ ESLint e TypeScript só servem para desenvolver: o site continua sem build nem d
 - Com ficheiros do utilizador, ecrã e relatório mostram só contagens e nomes de colunas. Nomes de pessoas só na demo fictícia.
 - A confiança de uma classificação é uma regra com motivos à vista, nunca uma probabilidade. Os motivos levam códigos e proporções, nunca valores. Nenhuma coluna é sensível só pelo título.
 - A classificação não mexe nos ataques: `analisar` só usa papel, tipo, nível e tratamento.
+- Sem nota global nem verde: o resumo é uma frase e contagens, e "resistiu" aparece em azul-tinta.
+- A qualidade dos dados fica separada do risco: não entra no resumo nem nos ataques.
 - Nada sai do browser. A CSP tem `connect-src 'none'` e não admite scripts nem estilos no HTML. Sem bibliotecas externas nem passo de compilação.
 - Generalizar sempre os dois ficheiros antes de ligar. Só um daria uma falsa proteção.
 - A inferência compara com o ficheiro antes de se retirarem linhas (`referencia`). Sem isso, um ficheiro reduzido a um só diagnóstico parecia seguro.
@@ -42,7 +44,7 @@ ESLint e TypeScript só servem para desenvolver: o site continua sem build nem d
 
 ## Estado em 01/01/2027
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0).
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0). Resumo, recomendações por ataque e qualidade dos dados (versão 0.4.0).
 
 O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica a pasta `docs/`. O workflow só publica depois de os testes passarem.
 

@@ -36,6 +36,8 @@ With your own file, LETHE also:
 
 - **suggests what each column is, and says why**: with high, medium or low confidence, and asks you to review the uncertain ones;
 - **lets you pick the Excel sheet**, and warns about empty columns, misaligned rows and duplicates;
+- **sums up the three attacks and says what to do next**, without an overall score that would mean nothing;
+- **flags possible data errors**, such as missing, invalid or outlying values, separately from the risk to people;
 - **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
 - **shows which columns expose people the most**;
 - **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;

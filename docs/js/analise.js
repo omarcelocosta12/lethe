@@ -84,17 +84,20 @@
       ligar = comDuvida(ligar, ligar.excluidas + ligar.excluidasB);
     }
 
+    // `inferir` é a coluna sensível com mais registos expostos; `inferencias` tem todas.
+    const inferencias = [];
     let inferir = { ...A.inferir([], [], null), coluna: null };
     if (!semQi) {
       for (const { coluna, tipo } of sensiveis) {
         const numero = tipo === 'numero' ? G.lerNumero : null;
         const r = { ...comDuvida(A.inferir(a, nomesQi, coluna, A.LIMIAR, completo, { numero, quem })), coluna };
+        inferencias.push(r);
         if (inferir.coluna === null || r.reveladas > inferir.reveladas) inferir = r;
       }
     }
     return {
       mantidos: a.map((l) => posicao.get(l)),
-      isolar, isolarTodas, ligar, inferir, porTestar, sequencia,
+      isolar, isolarTodas, ligar, inferir, inferencias, porTestar, sequencia,
       pessoas: pessoas ? new Set(a.map((l) => quem(l))).size : null,
       estadoIsolar: isolarTodas.estado === A.CONSEGUIDO ? A.CONSEGUIDO : isolar.estado,
       distintos: Object.fromEntries(nomesQi.map((c) => [c, new Set(a.map((l) => l[c])).size])),

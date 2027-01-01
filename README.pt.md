@@ -36,6 +36,8 @@ Com um ficheiro teu, o LETHE também:
 
 - **sugere o que é cada coluna e diz porquê**: com confiança alta, média ou baixa, e pede-te que revejas as incertas;
 - **deixa-te escolher a folha do Excel** e avisa de colunas vazias, linhas desalinhadas e repetições;
+- **resume os três ataques e diz o que fazer a seguir**, sem uma nota global que não queria dizer nada;
+- **avisa de possíveis erros nos dados**, como valores em falta, inválidos ou muito afastados, à parte do risco para as pessoas;
 - **sugere a melhor correção**: a que resiste aos ataques testados com a menor perda de detalhe, poupando a coluna que mais te faz falta;
 - **mostra que colunas mais expõem as pessoas**;
 - **encontra emails, telefones, NIF e IBAN no meio do texto**, e tapa-os;

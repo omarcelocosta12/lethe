@@ -59,6 +59,41 @@ A classificação é uma sugestão. Conta o que ficar escolhido na página, e os
 
 **O que a classificação não vê:** títulos noutras línguas, abreviaturas internas, termos sensíveis fora da lista e, em ficheiros grandes, o que só apareça depois dos primeiros valores preenchidos de cada coluna: 500 para reconhecer NIF, emails, telefones, IBAN, datas e números, e 2000 para o resto. A taxa de acerto ainda não foi medida em ficheiros reais.
 
+## Como se lê o resumo
+
+O resumo não acrescenta medições: junta o que os três ataques mediram. **Não há uma nota global**, porque somar ataques diferentes daria um número sem significado definido.
+
+| Frase | Quando |
+|---|---|
+| Este ficheiro expõe pessoas | há pelo menos uma forma medida de expor alguém |
+| Ainda não dá para concluir | não há nenhuma, mas ficou um ataque inconclusivo ou por testar |
+| O ficheiro resistiu aos três ataques testados | os três foram testados por inteiro e nenhum teve casos |
+
+**Formas de expor alguém.** Contam-se à parte: registos únicos nas colunas que ajudam a identificar; mais registos únicos quando se juntam todas as colunas que ficam; registos com par único na outra lista; cada coluna sensível revelada pelo grupo; e dados pessoais que fiquem no meio do texto. É uma contagem de problemas, não uma medida de gravidade.
+
+**O que fazer.** São regras fixas, conforme o resultado de cada ataque. Quando o ficheiro está no original, o conselho para isolar começa pela coluna sem a qual sobram menos registos únicos.
+
+Todos os números são contagens do ficheiro. O LETHE não faz estimativas.
+
+## Qualidade dos dados
+
+Os avisos de qualidade apontam possíveis erros do ficheiro. Não entram no resumo nem mudam os ataques. Alguns explicam porque é que há registos por testar, e esses estão assinalados.
+
+| Aviso | Regra |
+|---|---|
+| Sem valor | célula vazia ou só com espaços |
+| Sinal de falta | "N/A", "-", "?", "desconhecido", erros do Excel e semelhantes |
+| Inválido | data ou código postal impossível; nascimento no futuro ou antes de 1900; idade abaixo de 0 ou acima de 120; NIF, IBAN, email ou telefone que não passa a validação |
+| Tipo inesperado | o valor não se lê como o tipo da coluna, por exemplo texto entre números |
+| Formato diferente | registos fora do formato mais usado na coluna, em datas, códigos postais e casas decimais |
+| Outra escrita | o mesmo valor com maiúsculas, acentos ou espaços diferentes |
+| Muito afastado | em quantidades com 20 ou mais valores, mais de 3 amplitudes interquartis para lá dos quartis |
+| Repetido | registo igual a outro em todas as colunas, em ficheiros com mais de 2 colunas |
+
+A amplitude interquartil é a distância entre o valor abaixo do qual está um quarto dos registos e o valor abaixo do qual estão três quartos.
+
+**O que não veem:** um valor errado mas possível, datas com dia e mês trocados que continuem válidas, e colunas em contradição entre si. Numa coluna de texto, um "N/A" conta nos ataques como um valor igual aos outros.
+
 ## Limites dos ficheiros
 
 | Limite | Valor |

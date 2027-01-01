@@ -35,14 +35,14 @@ Corre os dois conjuntos de testes antes de cada commit. Escreve primeiro o teste
 - Textos: as duas línguas têm as mesmas chaves. Dados entram com `textContent`.
 - Os números do README são confirmados por um teste em `exemplo.test.js`.
 
-## Estado em 31/12/2026
+## Estado em 01/01/2027
 
 Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`).
 
+O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica logo a pasta `docs/` no GitHub Pages.
+
 Por fazer:
-1. Tornar o repositório público e ativar o GitHub Pages (`main`, `/docs`). Só o Marcelo decide.
-2. Confirmar que os links da demo no README abrem.
-3. Opcional: comando `lethe attack`.
+- Opcional: comando `lethe attack`.
 
 As Guidelines 02/2026 do CEPD eram um rascunho. Verificar se já há versão final antes de mexer nas referências. Os parágrafos citados vêm de uma leitura assistida e convém confirmá-los no original.
 

@@ -1,12 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'analise', 'sugerir', 'texto-livre']) require(`../../docs/js/${f}.js`);
+for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'classificar', 'analise', 'sugerir', 'texto-livre']) require(`../../docs/js/${f}.js`);
 require('../../docs/exemplo/dados.js');
 const S = globalThis.LetheSugerir;
 const N = globalThis.LetheAnalise;
+const K = globalThis.LetheClassificar;
 const T = globalThis.LetheTextoLivre;
 const { hospital, clube } = globalThis.LetheExemplo;
-const cols = (l) => N.classificar(Object.keys(l[0]), l);
+const cols = (l) => K.classificar(Object.keys(l[0]), l);
 const mapa = { nascimento: 'nascimento', codigo_postal: 'codigo_postal', sexo: 'sexo' };
 const estados = (r) => [r.estadoIsolar, r.ligar.estado, r.inferir.estado];
 

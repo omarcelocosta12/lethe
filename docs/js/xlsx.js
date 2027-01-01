@@ -1,10 +1,11 @@
-/* LETHE — lê a primeira folha de um .xlsx no próprio browser, sem bibliotecas.
+/* LETHE — lê uma folha de um .xlsx no próprio browser, sem bibliotecas.
    Um .xlsx é um zip com ficheiros XML. Só se lê o necessário: textos, números e datas.
-   As fórmulas contam pelo último resultado que o Excel guardou. */
+   As fórmulas contam pelo último resultado que o Excel guardou e as macros não se leem. */
 (function (global) {
   'use strict';
 
   const MAXIMO = 200 * 1024 * 1024; // um zip pequeno pode esconder um ficheiro gigante
+  const Csv = global.LetheCsv;
 
   function entradas(vista) {
     let fim = -1;
@@ -28,27 +29,32 @@
     return r;
   }
 
-  async function extrair(vista, e) {
-    if (e.tamanho > MAXIMO) throw new Error('ficheiro demasiado grande');
+  // `gasto` soma o que já se descomprimiu de todo o livro, e não só deste ficheiro interno.
+  async function extrair(vista, e, gasto) {
+    if (gasto.bytes + e.tamanho > MAXIMO) throw Csv.erroGrande('descomprimido');
     const dados = e.inicio + 30 + vista.getUint16(e.inicio + 26, true) + vista.getUint16(e.inicio + 28, true);
     const bytes = new Uint8Array(vista.buffer, vista.byteOffset + dados, e.comprimido);
-    if (e.metodo === 0) return new TextDecoder().decode(bytes);
+    if (e.metodo === 0) {
+      gasto.bytes += bytes.length;
+      return new TextDecoder().decode(bytes);
+    }
     if (e.metodo !== 8) throw new Error('compressão desconhecida');
     const leitor = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
     const partes = [];
-    let lidos = 0;
     // O tamanho declarado pode mentir, por isso conta-se o que sai de facto.
     for (;;) {
       const { done, value } = await leitor.read();
       if (done) break;
-      lidos += value.length;
-      if (lidos > MAXIMO) { await leitor.cancel(); throw new Error('ficheiro demasiado grande'); }
+      gasto.bytes += value.length;
+      if (gasto.bytes > MAXIMO) { await leitor.cancel(); throw Csv.erroGrande('descomprimido'); }
       partes.push(value);
     }
     return new Blob(partes).text();
   }
 
   function xml(texto) {
+    // Um Excel nunca traz DOCTYPE. Quem o traz pode querer encher a memória com entidades.
+    if (/<!DOCTYPE/i.test(texto)) throw new Error('DOCTYPE não permitido');
     const d = new DOMParser().parseFromString(texto, 'application/xml');
     if (d.getElementsByTagName('parsererror').length) throw new Error('XML inválido');
     return d;
@@ -85,15 +91,19 @@
     return n - 1;
   }
 
-  async function ler(buffer) {
+  // `indice` é a folha a ler. Sem ele, a primeira que não esteja oculta.
+  async function ler(buffer, indice = null) {
+    const gasto = { bytes: 0 };
     const vista = new DataView(buffer);
     const zip = entradas(vista);
-    const abrir = async (nome) => (zip.has(nome) ? xml(await extrair(vista, zip.get(nome))) : null);
+    const abrir = async (nome) => (zip.has(nome) ? xml(await extrair(vista, zip.get(nome), gasto)) : null);
     const livro = await abrir('xl/workbook.xml');
     const folhas = livro ? todos(livro, 'sheet') : [];
     if (!folhas.length) throw new Error('sem folhas');
     const rels = await abrir('xl/_rels/workbook.xml.rels');
-    const idFolha = [...folhas[0].attributes].find((a) => a.localName === 'id' && a.name !== 'sheetId').value;
+    const oculta = (f) => /hidden/i.test(f.getAttribute('state') || '');
+    const escolhida = indice ?? Math.max(0, folhas.findIndex((f) => !oculta(f)));
+    const idFolha = [...folhas[escolhida].attributes].find((a) => a.localName === 'id' && a.name !== 'sheetId').value;
     const alvo = todos(rels, 'Relationship').find((r) => r.getAttribute('Id') === idFolha).getAttribute('Target');
     const folha = await abrir(alvo.startsWith('/') ? alvo.slice(1) : `xl/${alvo}`);
     const partilhados = await abrir('xl/sharedStrings.xml');
@@ -103,7 +113,9 @@
     const pr = todos(livro, 'workbookPr')[0];
     const desde1904 = Boolean(pr) && ['1', 'true'].includes(pr.getAttribute('date1904'));
 
-    const matriz = todos(folha, 'row').map((linha) => {
+    const linhas = todos(folha, 'row');
+    if (linhas.length > Csv.LIMITES.registos + 1) throw Csv.erroGrande('registos');
+    const matriz = linhas.map((linha) => {
       const r = [];
       todos(linha, 'c').forEach((c, i) => {
         const ref = c.getAttribute('r');
@@ -118,11 +130,15 @@
           if (valor !== '' && eData[Number(c.getAttribute('s') || 0)]) valor = data(Number(valor), desde1904);
           else if (/e/i.test(valor)) valor = String(Number(valor));
         }
-        r[ref ? posicao(ref) : i] = valor;
+        const coluna = ref ? posicao(ref) : i;
+        // Células vazias só com formatação podem ir até à última coluna da folha.
+        if (valor === '') return;
+        if (coluna >= Csv.LIMITES.colunas) throw Csv.erroGrande('colunas');
+        r[coluna] = valor;
       });
       return Array.from(r, (x) => x ?? '');
     }).filter((l) => l.some((x) => x.trim() !== ''));
-    return { matriz, folha: folhas[0].getAttribute('name'), folhas: folhas.length };
+    return { matriz, indice: escolhida, folhas: folhas.map((f) => ({ nome: f.getAttribute('name'), oculta: oculta(f) })) };
   }
 
   global.LetheXlsx = { ler };

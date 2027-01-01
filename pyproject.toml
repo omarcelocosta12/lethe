@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lethe"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deteção de dados pessoais em CSV, pseudonimização por HMAC e medição de risco de reidentificação (k-anonimato, l-diversity)."
 readme = "README.md"
 license = { text = "MIT" }

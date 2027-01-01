@@ -6,13 +6,14 @@
 
   const G = window.LetheGeneralizar;
   const N = window.LetheAnalise;
+  const K = window.LetheClassificar;
   const Csv = window.LetheCsv;
-  const { criar, tabelaComparacao } = window.LetheDom;
-  const PAPEIS = ['direto', 'qi', 'sensivel', 'outro', 'retirar'];
+  const Ui = window.LetheImportarUi;
+  const { criar, escolha, tabelaComparacao } = window.LetheDom;
   const ATAQUES = ['isolar', 'ligar', 'inferir'];
 
   const estado = {
-    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], colunas: [], proprias: [], livro: null, origem: null, livroLista: null, origemLista: null, lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
   /** @type {(id: string) => any} os controlos têm tipos diferentes */
@@ -22,7 +23,6 @@
     const proprio = window.LetheTextosPagina[estado.idioma][chave];
     return proprio !== undefined ? proprio : window.LetheTextos[estado.idioma][chave];
   };
-  const percentagem = (v) => new Intl.NumberFormat(t('lang'), { style: 'percent', maximumFractionDigits: 0, roundingMode: 'floor' }).format(v);
   const enumerar = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} ${t('e')} ${nomes.at(-1)}`);
 
   // ---------- leitura ----------
@@ -33,31 +33,39 @@
   }
 
   // Devolve o ficheiro lido, ou { erro } com uma função que dá a mensagem na língua atual.
-  async function ler(nome, bytes) {
+  async function ler(nome, bytes, indice) {
     const excel = /\.xls[xm]$/i.test(nome);
     if (!excel && !/\.(csv|txt)$/i.test(nome)) return { erro: () => t('erro_tipo') };
     let lido;
-    let folha = null;
+    let livro = null;
     try {
       if (excel) {
-        const x = await window.LetheXlsx.ler(bytes);
-        folha = x.folhas > 1 ? x.folha : null;
-        lido = { ...Csv.tabelaDeMatriz(x.matriz), delimitador: ';' };
+        const x = await window.LetheXlsx.ler(bytes, indice);
+        livro = { folhas: x.folhas, indice: x.indice };
+        // No Excel, uma linha mais curta é só uma linha com células vazias no fim.
+        lido = { ...Csv.tabelaDeMatriz(x.matriz), desiguais: 0, delimitador: ';', encoding: null };
       } else lido = Csv.lerCsvDeArrayBuffer(bytes);
     } catch (e) {
-      if (e.codigo === 'repetidas') return { erro: () => t('erro_repetidas')(e.colunas.join(', ')) };
-      if (e.codigo === 'sem_nome') return { erro: () => t('erro_sem_nome') };
+      if (e.codigo === 'grande') return { livro, erro: () => t(`erro_grande_${e.limite}`) };
+      if (e.codigo === 'repetidas') return { livro, erro: () => t('erro_repetidas')(e.colunas.join(', ')) };
+      if (e.codigo === 'sem_nome') return { livro, erro: () => t('erro_sem_nome') };
       if (e.codigo === 'aspas') return { erro: () => t('erro_aspas')(e.linha) };
       return { erro: () => t(excel ? 'erro_excel' : 'erro_leitura') };
     }
-    if (!lido.headers.length || !lido.rows.length) return { erro: () => t('erro_vazio') };
-    return { nome, folha, cabecalhos: lido.headers, linhas: lido.rows, delimitador: lido.delimitador, sha: await resumoSha(bytes) };
+    if (!lido.headers.length || !lido.rows.length) return { livro, erro: () => t('erro_vazio') };
+    const avisos = Csv.avisos(lido);
+    if (/\.xlsm$/i.test(nome)) avisos.push({ codigo: 'macros' });
+    if (lido.rows.length > 100000) avisos.push({ codigo: 'lento', n: lido.rows.length });
+    return {
+      nome, livro, avisos, cabecalhos: lido.headers, linhas: lido.rows, delimitador: lido.delimitador,
+      encoding: lido.encoding, bytes: bytes.byteLength, sha: await resumoSha(bytes),
+    };
   }
 
-  const descrever = (f) => [t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length), f.folha ? t('folha_lida')(f.folha) : ''].join(' ').trim();
+  const descrever = (f) => [t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length), f.livro?.folhas.length > 1 ? t('folha_lida')(f.livro.folhas[f.livro.indice].nome) : ''].join(' ').trim();
 
   function limparLista() {
-    Object.assign(estado, { lista: null, mapa: {}, mensagemLista: null });
+    Object.assign(estado, { lista: null, mapa: {}, mensagemLista: null, livroLista: null, origemLista: null });
     el('lista').value = '';
   }
 
@@ -70,8 +78,11 @@
     el('chave').value = '';
     el('tapar').checked = true;
     Object.assign(estado, { ficheiro: f.erro ? null : f, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: false });
-    estado.colunas = f.erro ? [] : N.classificar(f.cabecalhos, f.linhas);
-    estado.pessoa = f.erro ? null : N.sugerirPessoa(estado.colunas, f.linhas);
+    estado.livro = f.livro || null;
+    estado.proprias = [];
+    estado.colunas = f.erro ? [] : K.classificar(f.cabecalhos, f.linhas).map((c) => ({ ...c, sugerido: c.papel, propria: null, revista: null }));
+    estado.pessoa = f.erro ? null : K.sugerirPessoa(estado.colunas, f.linhas);
+    el('so-incertas').checked = false;
     estado.mensagem = f.erro || (() => descrever(f));
     el('estado-ficheiro').classList.toggle('erro', Boolean(f.erro));
     avisar('preparar-aviso', '');
@@ -81,6 +92,7 @@
 
   function usarLista(f) {
     estado.lista = f.erro ? null : f;
+    estado.livroLista = f.livro || null;
     estado.mapa = {};
     if (!f.erro) {
       // Só liga sozinho o que tem o mesmo nome; o resto é escolha de quem testa.
@@ -100,6 +112,7 @@
     };
     const [a, b] = [await comoFicheiro(t('exemplo_nome'), hospital), await comoFicheiro(t('exemplo_lista'), clube)];
     if (meu !== pedido) return;
+    estado.origem = null;
     usarFicheiro(a);
     Object.assign(estado, { exemplo: true, atacado: true, mensagem: () => t('exemplo_ativo')(hospital.length) });
     el('legitimo').checked = true;
@@ -142,65 +155,53 @@
 
   function avisar(id, texto) { el(id).textContent = texto; }
 
-  function escolha(id, rotulo, opcoes, valor, aoMudar) {
-    const s = criar('select');
-    s.id = id;
-    if (rotulo) s.setAttribute('aria-label', rotulo);
-    for (const [v, texto] of opcoes) {
-      const o = criar('option', '', texto);
-      o.value = v;
-      s.append(o);
-    }
-    s.value = valor;
-    s.addEventListener('change', () => aoMudar(s.value));
-    return s;
-  }
-
-  function desenharTratamento(celula, c, i) {
-    const nome = (chave) => t('rotulo_de')(t(chave), c.coluna);
-    if (c.papel === 'direto') {
-      celula.replaceChildren(escolha(`tratamento-${i}`, nome('c_tratar'),
-        ['retirar', 'pseudonimizar'].map((x) => [x, t(`tratamento_${x}`)]), c.tratamento, (v) => { c.tratamento = v; atualizar(); }));
-    } else if (c.papel === 'qi') {
-      celula.replaceChildren(escolha(`tipo-${i}`, nome('c_tratar'),
-        Object.keys(G.NIVEIS).map((x) => [x, t(`tipo_${x}`)]), c.tipo, (v) => { c.tipo = v; c.nivel = 'original'; atualizar(); }));
-    } else if (c.papel === 'sensivel') {
-      // Uma quantidade testa-se também por valores próximos; um código, não.
-      celula.replaceChildren(escolha(`tipo-${i}`, nome('c_tratar'),
-        ['categoria', 'numero'].map((x) => [x, t(`tipo_sens_${x}`)]), c.tipo === 'numero' ? 'numero' : 'categoria', (v) => { c.tipo = v; atualizar(); }));
-    } else celula.replaceChildren();
-  }
-
   function desenharColunas() {
-    const cab = criar('tr');
-    for (const chave of ['c_coluna', 'c_detetado', 'c_papel', 'c_tratar']) {
-      const th = criar('th', '', t(chave));
-      th.scope = 'col';
-      cab.append(th);
-    }
-    const thead = criar('thead');
-    thead.append(cab);
-    const tbody = criar('tbody');
-    estado.colunas.forEach((c, i) => {
-      const tr = criar('tr');
-      const th = criar('th', '', c.coluna || '-');
-      th.scope = 'row';
-      const d = c.detecao;
-      const tdPapel = criar('td');
-      const tdTratar = criar('td');
-      const papel = escolha(`papel-${i}`, t('rotulo_de')(t('c_papel'), c.coluna), PAPEIS.map((p) => [p, t(`papel_${p}`)]), c.papel, (v) => {
-        c.papel = v;
-        c.nivel = 'original';
-        desenharTratamento(tdTratar, c, i);
+    Ui.desenharColunas(el('colunas'), t, estado.colunas, estado.proprias, {
+      mudarPapel(i, papel, propria) {
+        const c = estado.colunas[i];
+        const igual = papel === c.sugerido && !propria;
+        Object.assign(c, { papel, propria, nivel: 'original', revista: igual ? 'confirmada' : 'mudada' });
         atualizar();
-      });
-      papel.className = 'papel';
-      tdPapel.append(papel);
-      desenharTratamento(tdTratar, c, i);
-      tr.append(th, criar('td', 'detetado', d ? t('detetado')(d.tipo, percentagem(d.confianca)) : t('detetado_nada')), tdPapel, tdTratar);
-      tbody.append(tr);
+      },
+      mudar(i, campos) {
+        Object.assign(estado.colunas[i], campos);
+        atualizar();
+      },
+      confirmar(i) {
+        estado.colunas[i].revista = 'confirmada';
+        desenharRevisao();
+      },
     });
-    el('colunas').replaceChildren(thead, tbody);
+    Ui.desenharProprias(el('propria-lista'), t, estado.proprias, (i) => {
+      const [fora] = estado.proprias.splice(i, 1);
+      for (const c of estado.colunas) if (c.propria === fora.nome) c.propria = null;
+      desenharColunas();
+      el('propria-nome').focus();
+    });
+    el('propria-papel-campo').replaceChildren(escolha('propria-papel', '', ['direto', 'qi', 'sensivel', 'outro'].map((p) => [p, t(`papel_${p}`)]),
+      el('propria-papel')?.value || 'sensivel', () => {}));
+  }
+
+  // O que muda quando se revê uma coluna, sem refazer a tabela nem os ataques.
+  function desenharRevisao() {
+    const { colunas, ficheiro } = estado;
+    const faltam = colunas.filter(Ui.porRever);
+    avisar('por-rever', colunas.length ? t('por_rever')(faltam.length) : '');
+    el('aceitar-todas').hidden = !faltam.length;
+    el('so-incertas-area').hidden = !colunas.some((c) => c.confianca === 'baixa');
+    if (el('so-incertas-area').hidden) el('so-incertas').checked = false;
+    el('colunas').classList.toggle('so-incertas', el('so-incertas').checked);
+    el('nao-revistas').hidden = !faltam.length;
+    avisar('nao-revistas', faltam.length ? t('nao_revistas')(faltam.length, enumerar(faltam.map((c) => c.coluna || '-'))) : '');
+    Ui.desenharResumo(el('resumo-colunas'), t, colunas);
+    el('etapas').hidden = !ficheiro;
+    if (!ficheiro) return;
+    Ui.desenharEtapas(el('etapas'), t, [
+      ['etapa_1', '#largar', ficheiro.nome],
+      ['etapa_2', '#classificar', t('etapa_2_nota')(colunas.length)],
+      ['etapa_3', '#confirmar', t('por_rever')(faltam.length)],
+      ['etapa_4', '#passo-atacar', t(estado.atacado ? 'etapa_4_feita' : 'etapa_4_falta')],
+    ], estado.atacado ? 3 : 2);
   }
 
   function desenharPessoa() {
@@ -383,6 +384,7 @@
     avisar('preparar-aviso', '');
     avisar('guardar-aviso', '');
     avisar('sugestao', '');
+    desenharRevisao();
     procurarTexto();
     desenharMapa();
     desenharNiveis();
@@ -403,6 +405,10 @@
     avisar('estado-ficheiro', estado.mensagem ? estado.mensagem() : '');
     avisar('estado-lista', estado.mensagemLista ? estado.mensagemLista() : '');
     el('preparar').hidden = !estado.ficheiro;
+    Ui.desenharFactos(el('detalhes'), t, estado.exemplo ? null : estado.ficheiro);
+    Ui.desenharAvisos(el('avisos-ficheiro'), t, estado.exemplo || !estado.ficheiro ? [] : estado.ficheiro.avisos);
+    Ui.desenharFolha(el('folha-area'), 'folha', t, estado.livro, (i) => abrirFicheiro(estado.origem, i));
+    Ui.desenharFolha(el('folha-lista-area'), 'folha-lista', t, estado.livroLista, (i) => abrirLista(estado.origemLista, i));
     el('exemplo').hidden = estado.exemplo;
     el('lista').disabled = !el('legitimo').checked;
     desenharColunas();
@@ -458,7 +464,8 @@
       registos: estado.ficheiro.linhas.length,
       lista: estado.lista,
       data: new Intl.DateTimeFormat(t('lang'), { dateStyle: 'long', timeStyle: 'short' }).format(new Date()),
-      colunas: estado.colunas.map((c) => [c.coluna, t(`papel_${c.papel}`), tratamentoFinal(c)]),
+      factos: Ui.factos(t, estado.ficheiro),
+      colunas: estado.colunas.map((c) => [c.coluna, Ui.nomePapel(t, c), Ui.origem(t, c), tratamentoFinal(c)]),
       resultados: linhasComparacao(o, r).map(([a, b, c, d], i) => [a, b, c, d, t(criterios[i])]),
       utilidade: linhasUtilidade(o, r),
       minimo: t('minimo_valor')(estado.minimo),
@@ -475,18 +482,32 @@
 
   // ---------- ações ----------
 
-  async function abrirFicheiro(f) {
-    if (!f) return;
-    const meu = ++pedido;
-    const lido = await ler(f.name, await f.arrayBuffer());
-    if (meu === pedido) usarFicheiro(lido);
+  // O tamanho vê-se antes de ler: um ficheiro enorme podia bloquear o browser só ao abrir.
+  async function lerDoDisco(f, indice, onde) {
+    if (f.size > Csv.LIMITES.bytes) return { erro: () => t('erro_grande_bytes') };
+    if (f.size > 1e6) {
+      avisar(onde, t('a_ler')(f.name));
+      await new Promise((r) => { setTimeout(r, 30); }); // dá tempo de o aviso aparecer
+    }
+    return ler(f.name, await f.arrayBuffer(), indice);
   }
 
-  async function abrirLista(f) {
+  async function abrirFicheiro(f, indice) {
+    if (!f) return;
+    const meu = ++pedido;
+    const lido = await lerDoDisco(f, indice, 'estado-ficheiro');
+    if (meu !== pedido) return;
+    estado.origem = f;
+    usarFicheiro(lido);
+  }
+
+  async function abrirLista(f, indice) {
     if (!f) return;
     const dono = estado.ficheiro;
-    const lido = await ler(f.name, await f.arrayBuffer());
-    if (dono === estado.ficheiro) usarLista(lido);
+    const lido = await lerDoDisco(f, indice, 'estado-lista');
+    if (dono !== estado.ficheiro) return;
+    estado.origemLista = f;
+    usarLista(lido);
   }
 
   el('ficheiro').addEventListener('change', () => abrirFicheiro(el('ficheiro').files[0]));
@@ -511,6 +532,24 @@
     estado.atacado = true;
     atualizar();
     return el('resultados').scrollIntoView();
+  });
+  el('so-incertas').addEventListener('change', desenharRevisao);
+  el('aceitar-todas').addEventListener('click', () => {
+    for (const c of estado.colunas) if (Ui.porRever(c)) c.revista = 'confirmada';
+    desenharColunas();
+    desenharRevisao();
+    el('por-rever').focus(); // o botão desaparece
+  });
+  el('propria-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nome = el('propria-nome').value.trim();
+    const repetida = estado.proprias.some((p) => p.nome.toLowerCase() === nome.toLowerCase());
+    avisar('propria-aviso', !nome ? t('propria_falta') : repetida ? t('propria_repetida') : t('propria_junta')(nome));
+    if (!nome || repetida) return el('propria-nome').focus();
+    estado.proprias.push({ nome, papel: el('propria-papel').value });
+    el('propria-nome').value = '';
+    desenharColunas();
+    return el('propria-nome').focus();
   });
   el('idioma').addEventListener('click', () => {
     estado.idioma = estado.idioma === 'pt' ? 'en' : 'pt';

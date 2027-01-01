@@ -26,8 +26,7 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python -m pytest -q
 
-  # Só publica o site depois de os testes passarem. Precisa de Settings > Pages >
-  # Source: GitHub Actions; com "Deploy from a branch" o GitHub publica sem esperar.
+  # Só publica o site depois de os testes passarem.
   publicar:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: testes

@@ -80,16 +80,28 @@
     return tabelaDeMatriz(linhas.length && linhas[0].length > 1 ? linhas.filter((l) => !vazia(l)) : linhas);
   }
 
+  // Acima disto o browser pode ficar sem memória a meio da análise.
+  const LIMITES = { bytes: 50 * 1024 * 1024, registos: 300000, colunas: 1000, celulas: 4000000 };
+
+  function erroGrande(limite) {
+    return Object.assign(new Error('o ficheiro passa os limites.'), { codigo: 'grande', limite });
+  }
+
   // A primeira linha são os títulos. Serve ao CSV e ao Excel.
-  function tabelaDeMatriz(linhas) {
-    if (linhas.length === 0) return { headers: [], rows: [] };
+  function tabelaDeMatriz(linhas, limites = LIMITES) {
+    if (linhas.length === 0) return { headers: [], rows: [], desiguais: 0 };
     // O Excel não guarda células vazias no fim: a linha de títulos pode ser mais curta.
     const largura = linhas.reduce((m, l) => Math.max(m, l.length), 0);
+    // Antes de criar a tabela: uma só linha enorme multiplicava-se por todas as outras.
+    if (linhas.length - 1 > limites.registos) throw erroGrande('registos');
+    if (largura > limites.colunas) throw erroGrande('colunas');
+    if ((linhas.length - 1) * largura > limites.celulas) throw erroGrande('celulas');
     const titulos = Array.from({ length: largura }, (_, i) => linhas[0][i] ?? '');
     const dados = linhas.slice(1);
     const colunas = colunasUteis(titulos, dados);
     return {
       headers: colunas.map(([h]) => h),
+      desiguais: dados.filter((l) => l.length !== linhas[0].length).length,
       rows: dados.map((campos) => Object.fromEntries(
         colunas.map(([h, i]) => [h, campos[i] !== undefined ? campos[i] : ''])
       )),
@@ -120,8 +132,27 @@
   function lerCsvDeArrayBuffer(arrayBuffer) {
     const { texto, encoding } = detetarEncoding(arrayBuffer);
     const delimitador = detetarDelimitador(texto);
-    const { headers, rows } = parseCsv(texto, delimitador);
-    return { headers, rows, encoding, delimitador };
+    return { ...parseCsv(texto, delimitador), encoding, delimitador };
+  }
+
+  // O que pode ter corrido mal na leitura. Só contagens e títulos, nunca valores.
+  function avisos({ headers, rows, desiguais = 0 }) {
+    const r = [];
+    if (desiguais) r.push({ codigo: 'desiguais', n: desiguais });
+    const vazias = headers.filter((h) => rows.every((l) => String(l[h]).trim() === ''));
+    if (vazias.length && rows.length) r.push({ codigo: 'vazias', colunas: vazias });
+    const vistas = new Map();
+    let estranhos = 0;
+    for (const l of rows) {
+      const chave = JSON.stringify(headers.map((h) => l[h]));
+      vistas.set(chave, (vistas.get(chave) || 0) + 1);
+      if (chave.includes('\uFFFD')) estranhos++;
+    }
+    const iguais = [...vistas.values()].reduce((s, n) => s + (n > 1 ? n : 0), 0);
+    // Com uma ou duas colunas, repetir é o normal e não um sinal de erro.
+    if (iguais && headers.length > 2) r.push({ codigo: 'iguais', n: iguais });
+    if (estranhos) r.push({ codigo: 'acentos', n: estranhos });
+    return r;
   }
 
   // Um valor que comece por = + - @ pode ser executado como fórmula ao abrir no Excel.
@@ -153,5 +184,5 @@
     return '\uFEFF' + linhas.join('\r\n') + '\r\n';
   }
 
-  global.LetheCsv = { detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, tabelaDeMatriz, paraCsv, neutralizarFormula };
+  global.LetheCsv = { LIMITES, erroGrande, avisos, detetarEncoding, detetarDelimitador, parseCsv, lerCsvDeArrayBuffer, tabelaDeMatriz, paraCsv, neutralizarFormula };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -33,17 +33,45 @@
         <button type="button" id="exemplo" class="secundario" data-t="exemplo"></button>
       </div>
       <p id="estado-ficheiro" class="estado" role="status"></p>
+      <div id="folha-area" class="importante" hidden></div>
+      <dl id="detalhes" class="factos" hidden></dl>
+      <div id="avisos-ficheiro" class="avisos" hidden></div>
       <p class="nota" data-t="largar_nota"></p>
     </div>
   </section>
 
   <noscript><p class="nota">Esta página precisa de JavaScript. Nada é enviado para fora do teu browser.</p></noscript>
 
+  <ol id="etapas" class="etapas" hidden></ol>
+
   <div id="preparar" hidden>
-    <section class="corrigir">
+    <section class="corrigir" id="classificar">
+      <h2 data-t="classificar_titulo"></h2>
+      <p class="entrada" data-t="classificar_entrada"></p>
+      <dl id="resumo-colunas" class="factos contas"></dl>
+    </section>
+
+    <section class="corrigir" id="confirmar">
       <h2 data-t="preparar_titulo"></h2>
       <p class="entrada" data-t="preparar_entrada"></p>
+      <div class="revisao">
+        <p id="por-rever" class="estado" role="status" tabindex="-1"></p>
+        <p class="marcar" id="so-incertas-area"><input type="checkbox" id="so-incertas"> <label for="so-incertas" data-t="so_incertas"></label></p>
+        <button type="button" id="aceitar-todas" class="secundario" data-t="aceitar_todas"></button>
+      </div>
       <table id="colunas" class="colunas"></table>
+
+      <details id="proprias">
+        <summary data-t="proprias_titulo"></summary>
+        <p class="explica" data-t="proprias_entrada"></p>
+        <form id="propria-form" class="propria-form" novalidate>
+          <div><label for="propria-nome" data-t="propria_nome"></label> <input type="text" id="propria-nome" maxlength="60" autocomplete="off"></div>
+          <div><label for="propria-papel" data-t="propria_papel"></label> <div id="propria-papel-campo"></div></div>
+          <button type="submit" id="propria-juntar" class="secundario" data-t="propria_juntar"></button>
+        </form>
+        <p id="propria-aviso" class="estado" role="status"></p>
+        <ul id="propria-lista" class="propria-lista"></ul>
+      </details>
 
       <div id="texto-livre" hidden>
         <h3 data-t="texto_titulo"></h3>
@@ -51,6 +79,10 @@
         <p class="marcar"><input type="checkbox" id="tapar" checked> <label for="tapar" data-t="texto_tapar"></label></p>
       </div>
 
+    </section>
+
+    <section class="corrigir" id="passo-atacar">
+      <h2 data-t="atacar_titulo"></h2>
       <div class="importante pessoa">
         <label for="pessoa" data-t="pessoa"></label>
         <div id="pessoa-campo"></div>
@@ -60,8 +92,9 @@
       <h3 data-t="lista_titulo"></h3>
       <p class="explica" data-t="lista_entrada"></p>
       <p class="marcar"><input type="checkbox" id="legitimo"> <label for="legitimo" data-t="legitimo"></label></p>
-      <p class="ficheiro-lista"><label for="lista" data-t="lista_botao"></label> <input type="file" id="lista" accept=".csv,.xlsx,.xlsm,text/csv" disabled></p>
+      <p class="ficheiro-lista"><span class="escolher"><input type="file" id="lista" accept=".csv,.xlsx,.xlsm,text/csv" disabled><label for="lista" class="secundario" data-t="lista_botao"></label></span></p>
       <p id="estado-lista" class="estado" role="status"></p>
+      <div id="folha-lista-area" class="importante" hidden></div>
       <fieldset id="mapa" hidden></fieldset>
 
       <button type="button" id="atacar" class="principal" data-t="atacar"></button>
@@ -72,6 +105,7 @@
   <div id="resultados" hidden>
     <p id="anuncio" class="so-leitor" role="status"></p>
     <p id="diretos" class="diretos"></p>
+    <p id="nao-revistas" class="diretos" hidden></p>
     <section class="ataque" id="isolar"></section>
     <section class="ataque" id="ligar"></section>
     <section class="ataque" id="inferir"></section>
@@ -140,11 +174,13 @@
 <script src="js/crypto.js"></script>
 <script src="js/generalizar.js"></script>
 <script src="js/ataques.js"></script>
+<script src="js/classificar.js"></script>
 <script src="js/analise.js"></script>
 <script src="js/sugerir.js"></script>
 <script src="js/texto-livre.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/dom.js"></script>
+<script src="js/importar-ui.js"></script>
 <script src="js/descarregar.js"></script>
 <script src="exemplo/dados.js"></script>
 <script src="js/textos.js"></script>

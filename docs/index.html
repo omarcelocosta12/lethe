@@ -81,6 +81,16 @@
 
     </section>
 
+    <section class="corrigir" id="qualidade">
+      <h2 data-t="qual_titulo"></h2>
+      <p class="entrada" data-t="qual_entrada"></p>
+      <p id="qualidade-resumo" class="estado" role="status"></p>
+      <details id="qualidade-detalhe">
+        <summary data-t="qual_ver"></summary>
+        <table id="qualidade-tabela" class="colunas"></table>
+      </details>
+    </section>
+
     <section class="corrigir" id="passo-atacar">
       <h2 data-t="atacar_titulo"></h2>
       <div class="importante pessoa">
@@ -104,6 +114,7 @@
 
   <div id="resultados" hidden>
     <p id="anuncio" class="so-leitor" role="status"></p>
+    <section class="corrigir painel" id="painel"></section>
     <p id="diretos" class="diretos"></p>
     <p id="nao-revistas" class="diretos" hidden></p>
     <section class="ataque" id="isolar"></section>
@@ -176,11 +187,14 @@
 <script src="js/ataques.js"></script>
 <script src="js/classificar.js"></script>
 <script src="js/analise.js"></script>
+<script src="js/painel.js"></script>
+<script src="js/qualidade.js"></script>
 <script src="js/sugerir.js"></script>
 <script src="js/texto-livre.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/dom.js"></script>
 <script src="js/importar-ui.js"></script>
+<script src="js/painel-ui.js"></script>
 <script src="js/descarregar.js"></script>
 <script src="exemplo/dados.js"></script>
 <script src="js/textos.js"></script>

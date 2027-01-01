@@ -41,6 +41,38 @@ Os limites de 90% e de 10% são escolhas do LETHE. As orientações do CEPD não
 
 Um teste com 60 conjuntos aleatórios confirma por força bruta, em Python, a contagem por pessoa e os valores próximos.
 
+## Como o LETHE classifica as colunas
+
+A classificação é uma sugestão. Conta o que ficar escolhido na página, e os três ataques são iguais seja qual for a origem da escolha. Cada sugestão traz os motivos e um de três graus de confiança. **O grau é uma regra, não uma probabilidade:** "alta" não quer dizer que acerta 95% das vezes.
+
+| Confiança | Quando |
+|---|---|
+| Alta | o título e os valores concordam, ou os valores chegam por si: por exemplo, pelo menos 90% passam o dígito de controlo do NIF |
+| Média | há um só sinal e nada o contradiz |
+| Baixa | os sinais são fracos ou contradizem-se. A coluna fica "por rever", e os resultados avisam enquanto assim estiver |
+
+**Dados sensíveis.** O título sozinho não chega. É preciso que os valores sejam termos conhecidos de saúde, religião, orientação sexual ou origem étnica, ou que pelo menos possam ser um dado desses: um salário tem de ser um número, e um código que nunca se repete não é um diagnóstico. Se os valores não confirmarem o título, a coluna fica em "Outra informação", por rever. Com menos de 10 valores preenchidos não dá para ver repetições, e o LETHE aceita o título com confiança média.
+
+**Identificadores potenciais.** Um número de cliente identifica para quem tiver a lista que o liga ao nome. Fica em "Identifica sozinha". Uma coluna sem título reconhecido, mas com pelo menos 90% de valores diferentes, fica em "Outra informação", por rever.
+
+**Classificações próprias.** São um nome dado por quem testa a um dos papéis que já existem. Aparecem no relatório e não mudam nenhum cálculo.
+
+**O que a classificação não vê:** títulos noutras línguas, abreviaturas internas, termos sensíveis fora da lista e, em ficheiros grandes, o que só apareça depois dos primeiros valores preenchidos de cada coluna: 500 para reconhecer NIF, emails, telefones, IBAN, datas e números, e 2000 para o resto. A taxa de acerto ainda não foi medida em ficheiros reais.
+
+## Limites dos ficheiros
+
+| Limite | Valor |
+|---|---|
+| Tamanho do ficheiro | 50 MB |
+| Excel depois de descomprimido, no total | 200 MB |
+| Registos | 300 000 |
+| Colunas | 1000 |
+| Células | 4 milhões |
+
+Acima disto o ficheiro é recusado, com o motivo. Num computador portátil, em Chromium, um ficheiro de 300 000 registos e 13 colunas leu-se em 1,4 segundos em CSV e em 10 segundos em Excel. Durante esse tempo a página não responde.
+
+De um Excel leem-se só os valores de uma folha. As fórmulas não são calculadas: conta o último resultado que o Excel guardou. As macros de um `.xlsm` não são lidas nem executadas. Um ficheiro com `DOCTYPE` no XML é recusado. Ficheiros com palavra-passe e `.xls` antigos não são suportados.
+
 ## Comparação com o ARX
 
 O [ARX](https://github.com/arx-deidentifier/arx) é uma ferramenta de referência em anonimização. Comparam-se aqui as contagens do LETHE com as dele no exemplo fictício de 500 registos.

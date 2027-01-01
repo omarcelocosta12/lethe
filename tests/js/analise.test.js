@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'analise']) require(`../../docs/js/${f}.js`);
+for (const f of ['generalizar', 'ataques', 'validators', 'csv', 'classificar', 'analise']) require(`../../docs/js/${f}.js`);
 const N = globalThis.LetheAnalise;
+const K = globalThis.LetheClassificar;
 const C = globalThis.LetheCsv;
 
 const linhas = [
@@ -14,7 +15,7 @@ const sens = (coluna) => ({ coluna, papel: 'sensivel', tipo: 'categoria', nivel:
 const outro = (coluna, papel = 'outro') => ({ coluna, papel, tipo: 'categoria', nivel: 'original' });
 
 test('classificar sugere o papel e o tipo de cada coluna', () => {
-  const r = Object.fromEntries(N.classificar(cab, linhas).map((c) => [c.coluna, `${c.papel}/${c.tipo}`]));
+  const r = Object.fromEntries(K.classificar(cab, linhas).map((c) => [c.coluna, `${c.papel}/${c.tipo}`]));
   assert.deepEqual(r, {
     nome: 'direto/categoria', nif: 'direto/numero', nascimento: 'qi/data', cp: 'qi/postal', sexo: 'qi/categoria',
     idade: 'qi/numero', diagnostico: 'sensivel/categoria', obs: 'outro/categoria',

@@ -1,8 +1,8 @@
 // Casos em que o LETHE dava confiança a mais ou lia mal um ficheiro. Ver METODO.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['csv', 'validators', 'generalizar', 'ataques', 'analise', 'sugerir', 'crypto']) require(`../../docs/js/${f}.js`);
-const { LetheAnalise: N, LetheAtaques: A, LetheCsv: C, LetheGeneralizar: G, LetheSugerir: S, LetheValidators: V } = globalThis;
+for (const f of ['csv', 'validators', 'generalizar', 'ataques', 'classificar', 'analise', 'sugerir', 'crypto']) require(`../../docs/js/${f}.js`);
+const { LetheAnalise: N, LetheClassificar: K, LetheAtaques: A, LetheCsv: C, LetheGeneralizar: G, LetheSugerir: S, LetheValidators: V } = globalThis;
 
 const qi = (coluna, tipo = 'categoria', nivel = 'original') => ({ coluna, papel: 'qi', tipo, nivel, tratamento: 'retirar' });
 const col = (coluna, papel, mais = {}) => ({ coluna, papel, tipo: 'categoria', nivel: 'original', tratamento: 'retirar', ...mais });
@@ -72,7 +72,7 @@ test('o mesmo pseudónimo em vários registos deixa o resultado inconclusivo', (
 });
 
 test('sugere a coluna que identifica a pessoa só quando há repetições', () => {
-  const classes = (l) => N.sugerirPessoa(N.classificar(Object.keys(l[0]), l), l);
+  const classes = (l) => K.sugerirPessoa(K.classificar(Object.keys(l[0]), l), l);
   assert.equal(classes(repetir(6, (i) => ({ nome: 'Ana Exemplo', customer_id: `c${i % 2}`, sexo: 'F' }))), 'customer_id');
   assert.equal(classes(repetir(6, (i) => ({ nome: `Ana ${i}`, customer_id: `c${i}`, sexo: 'F' }))), null);
   assert.equal(classes(repetir(6, () => ({ sexo: 'F' }))), null);
@@ -111,7 +111,7 @@ test('uma lista quase toda ilegível não permite dizer que a ligação falhou',
 
 test('a correção sugerida não deixa registos por testar', async () => {
   const l = repetir(100, (i) => ({ sexo: i % 2 ? 'F' : 'M', nascimento: i === 0 ? '?' : `${1950 + (i % 10)}-01-01` }));
-  const colunas = N.classificar(['sexo', 'nascimento'], l);
+  const colunas = K.classificar(['sexo', 'nascimento'], l);
   const s = await S.sugerir(l, { colunas, auxiliar: null });
   assert.equal(s.resultado, 'resiste');
   const r = N.analisar(l, { ...s, colunas: colunas.map((c) => ({ ...c, nivel: s.niveis[c.coluna] })) });
@@ -161,7 +161,7 @@ test('se o ficheiro inteiro já tem valores próximos, o grupo não ensina nada'
 // ---------- colunas ----------
 
 test('reconhece identificadores com outros nomes', () => {
-  const papel = (h, vs) => N.classificar([h], vs.map((v) => ({ [h]: v })))[0].papel;
+  const papel = (h, vs) => K.classificar([h], vs.map((v) => ({ [h]: v })))[0].papel;
   const nomes = ['Ana Exemplo', 'Rui Teste', 'Eva Amostra', 'Zé Fictício'];
   const ids = repetir(20, (i) => String(10000 + i * 7));
   for (const h of ['CustomerID', 'customer_id', 'NumeroCliente', 'IDUtente']) assert.equal(papel(h, ids), 'direto', h);
@@ -171,7 +171,7 @@ test('reconhece identificadores com outros nomes', () => {
 });
 
 test('não chama identificador ou sensível ao que não é', () => {
-  const papel = (h, vs) => N.classificar([h], vs.map((v) => ({ [h]: v })))[0].papel;
+  const papel = (h, vs) => K.classificar([h], vs.map((v) => ({ [h]: v })))[0].papel;
   for (const h of ['nome_produto', 'NomeEscola', 'tipo_cliente', 'saldo_cliente', 'total_clientes']) assert.equal(papel(h, ['a', 'b']), 'outro', h);
   assert.equal(papel('data_vencimento', ['2026-01-02', '2026-02-03']), 'qi');
   assert.equal(papel('vencimento', ['1200', '900']), 'sensivel');

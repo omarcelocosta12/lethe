@@ -6,6 +6,8 @@ import re
 
 import pytest
 
+import lethe
+
 from tests.test_pagina import DOCS, browser, endereco  # noqa: F401
 
 PESSOAS = [("Ana Silva", "100000002", "1984-03-07", "4700-123", "F", "asma"),
@@ -385,7 +387,7 @@ def test_varios_registos_da_mesma_pessoa_contam_como_uma(pagina):
     with pagina.expect_download() as d:
         pagina.click("#guardar-relatorio")
     rel = open(d.value.path(), encoding="utf-8").read()
-    assert "customer_id" in rel and "10 pessoas" in rel and "90%" in rel and "0.2.0" in rel and "C3" not in rel
+    assert "customer_id" in rel and "10 pessoas" in rel and "90%" in rel and lethe.__version__ in rel and "C3" not in rel
 
 
 def test_registos_ilegiveis_dao_inconclusivo_ate_sairem(pagina):
@@ -428,3 +430,188 @@ def test_aspas_por_fechar_dizem_a_linha_e_nao_mostram_o_conteudo(pagina):
     mensagem = pagina.inner_text("#estado-ficheiro")
     assert "linha 2" in mensagem and "Ana" not in mensagem
     assert not pagina.is_visible("#preparar")
+
+
+def livro(folhas, ocultas=()):
+    import openpyxl
+
+    w = openpyxl.Workbook()
+    w.remove(w.active)
+    for nome, linhas in folhas.items():
+        f = w.create_sheet(nome)
+        for linha in linhas:
+            f.append(linha)
+        if nome in ocultas:
+            f.sheet_state = "hidden"
+    saida = io.BytesIO()
+    w.save(saida)
+    return saida.getvalue()
+
+
+def test_escolher_a_folha_do_excel(pagina):
+    dados = livro({"Capa": [["nota"], ["oculta"]], "Um": [["sexo"], ["F"], ["F"]], "Vazia": [], "Dois": [["idade", "sexo"], [30, "F"], [31, "M"], [32, "F"]]}, ["Capa"])
+    carregar_bytes(pagina, "livro.xlsx", dados)
+    assert '"Um"' in pagina.inner_text("#estado-ficheiro") and "2 registos e 1 coluna" in pagina.inner_text("#estado-ficheiro")
+    opcoes = pagina.eval_on_selector_all("#folha option", "os => os.map(o => o.text)")
+    assert opcoes == ["Capa (oculta)", "Um", "Vazia", "Dois"]
+    pagina.select_option("#folha", "3")
+    pagina.wait_for_function("() => document.getElementById('estado-ficheiro').innerText.includes('3 registos e 2 colunas')")
+    # Uma folha vazia dá erro, mas deixa escolher outra.
+    pagina.select_option("#folha", "2")
+    pagina.wait_for_function("() => document.getElementById('estado-ficheiro').innerText.includes('não tem registos')")
+    assert pagina.is_visible("#folha") and not pagina.is_visible("#preparar")
+    pagina.select_option("#folha", "1")
+    pagina.wait_for_function("() => document.getElementById('estado-ficheiro').innerText.includes('\"Um\"')")
+    assert pagina.is_visible("#preparar")
+
+
+def test_mostra_os_dados_do_ficheiro_e_os_avisos(pagina):
+    carregar(pagina, "sexo;vazia\nF;\nF;\nM\n")
+    detalhes = pagina.inner_text("#detalhes")
+    for x in ("bytes", "UTF-8", "ponto e vírgula"):
+        assert x in detalhes
+    avisos = pagina.inner_text("#avisos-ficheiro")
+    assert "vazia" in avisos and "1 registo" in avisos
+    carregar(pagina, "sexo\nF\nM\n")
+    assert not pagina.is_visible("#avisos-ficheiro")
+
+
+def test_ficheiro_grande_demais_e_recusado_antes_de_ser_lido(pagina):
+    pagina.evaluate("""() => {
+      const grande = new File(['a'], 'grande.csv'); Object.defineProperty(grande, 'size', { value: 2e9 });
+      grande.arrayBuffer = () => { throw new Error('não devia ler'); };
+      const dt = { files: [grande] }; const e = new Event('drop', { cancelable: true }); e.dataTransfer = dt;
+      document.getElementById('largar').dispatchEvent(e); }""")
+    pagina.wait_for_function("() => document.getElementById('estado-ficheiro').innerText.includes('50 MB')")
+    assert not pagina.is_visible("#preparar")
+
+
+def test_cada_sugestao_tem_motivo_e_confianca(pagina):
+    carregar(pagina, "nif;idade;codigo_interno\n" + "".join(f"{p[1]};{40 + i};x{i}\n" for i, p in enumerate(PESSOAS * 3)))
+    linhas = pagina.eval_on_selector_all("#colunas tbody tr", "ls => ls.map(l => l.innerText)")
+    assert "dígito de controlo" in linhas[0] and "Confiança alta" in linhas[0]
+    assert "Confiança alta" in linhas[1]
+    assert "Confiança baixa" in linhas[2] and "diferentes" in linhas[2]
+    assert "100000002" not in pagina.inner_text("#preparar") and "x1" not in pagina.inner_text("#preparar")
+
+
+def test_rever_as_colunas_incertas(pagina):
+    carregar(pagina, "id;sexo;codigo_interno\n" + "".join(f"{i};{'FM'[i % 2]};x{i}\n" for i in range(20)))
+    assert "2 colunas por rever" in pagina.inner_text("#por-rever")
+    pagina.check("#so-incertas")
+    assert pagina.locator("#colunas tbody tr:visible").count() == 2
+    pagina.click("#atacar")
+    assert "codigo_interno" in pagina.inner_text("#nao-revistas")
+    pagina.click("#confirmar-0")
+    assert pagina.evaluate("document.activeElement.id") == "papel-0"
+    assert "1 coluna por rever" in pagina.inner_text("#por-rever")
+    pagina.select_option("#papel-2", "retirar")
+    assert "Não há colunas por rever" in pagina.inner_text("#por-rever")
+    assert not pagina.is_visible("#nao-revistas")
+    pagina.uncheck("#so-incertas")
+    assert "Escolhida por ti" in pagina.inner_text("#colunas tbody tr:nth-child(3)")
+    assert pagina.locator("#colunas tbody tr:visible").count() == 3
+
+
+def test_aceitar_todas_as_sugestoes(pagina):
+    carregar(pagina, "id;sexo\n" + "".join(f"{i};F\n" for i in range(20)))
+    pagina.click("#aceitar-todas")
+    assert "Não há colunas por rever" in pagina.inner_text("#por-rever")
+    assert pagina.input_value("#papel-0") == "direto"
+
+
+def test_classificacao_propria_conta_como_o_papel_escolhido(pagina):
+    carregar(pagina, "concelho;turma\n" + "".join(f"c{i % 2};t{i % 2}\n" for i in range(20)))
+    pagina.click("#atacar")
+    assert pagina.inner_text("#inferir .veredito") == "Não testado"
+    pagina.click("#proprias summary")
+    pagina.fill("#propria-nome", "<b>Dados de menores</b>")
+    pagina.select_option("#propria-papel", "sensivel")
+    pagina.click("#propria-juntar")
+    pagina.select_option("#papel-1", label="<b>Dados de menores</b> (conta como Sensível)")
+    assert pagina.inner_text("#inferir .veredito") == "Ataque conseguido"
+    pagina.click("#idioma")
+    assert "counts as Sensitive" in pagina.eval_on_selector("#papel-1", "s => s.selectedOptions[0].text")
+    pagina.click("#idioma")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    assert "&lt;b&gt;Dados de menores" in rel and "<b>Dados" not in rel
+    # Outro ficheiro começa sem as classificações do anterior.
+    carregar(pagina, "sexo\nF\nF\n")
+    assert pagina.locator("#papel-0 option").count() == 5
+
+
+def test_relatorio_diz_de_onde_vem_cada_classificacao(pagina):
+    carregar(pagina, "id;turma;sexo\n" + "".join(f"{i};t{i % 3};{'FM'[i % 2]}\n" for i in range(20)))
+    pagina.select_option("#papel-1", "sensivel")
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = open(d.value.path(), encoding="utf-8").read()
+    for x in ("Por rever, confiança baixa", "Escolhida por quem testou", "UTF-8"):
+        assert x in rel
+
+
+def test_as_etapas_dizem_onde_se_esta(pagina):
+    carregar(pagina)
+    etapas = pagina.eval_on_selector_all("#etapas li", "ls => ls.map(l => [l.innerText.replace(/\\s+/g, ' ').trim(), l.getAttribute('aria-current')])")
+    assert len(etapas) == 4 and [e[1] for e in etapas] == [None, None, "step", None]
+    pagina.click("#atacar")
+    assert pagina.get_attribute("#etapas li:nth-child(4)", "aria-current") == "step"
+
+
+def test_excel_com_coluna_impossivel_e_recusado(pagina):
+    import zipfile
+
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("xl/workbook.xml", '<workbook xmlns:r="r"><sheets><sheet name="A" r:id="r1"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="r1" Target="s.xml"/></Relationships>')
+        linha = '<row><c r="A{0}"><v>1</v></c><c r="XFD{0}"><v>1</v></c></row>'
+        z.writestr("xl/s.xml", "<worksheet><sheetData>" + "".join(linha.format(i) for i in range(1, 3000)) + "</sheetData></worksheet>")
+    carregar_bytes(pagina, "bomba.xlsx", b.getvalue())
+    assert "demasiado grande" in pagina.inner_text("#estado-ficheiro")
+
+
+def test_excel_com_entidades_xml_e_recusado(pagina):
+    import zipfile
+
+    b = io.BytesIO()
+    entidades = "".join(f'<!ENTITY e{i} "{f"&e{i - 1};" * 10}">' for i in range(1, 9))
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("xl/workbook.xml", f'<!DOCTYPE x [<!ENTITY e0 "a">{entidades}]><workbook xmlns:r="r"><sheets><sheet name="&e1;" r:id="r1"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="r1" Target="s.xml"/></Relationships>')
+        z.writestr("xl/s.xml", '<worksheet><sheetData><row><c><v>1</v></c></row><row><c><v>2</v></c></row></sheetData></worksheet>')
+    carregar_bytes(pagina, "entidades.xlsx", b.getvalue())
+    assert "aaaa" not in pagina.inner_text("#estado-ficheiro")
+    assert not pagina.is_visible("#preparar")
+
+
+def test_numero_de_cliente_aparece_como_identificador_potencial(pagina):
+    carregar(pagina, "customer_id;sexo\n" + "".join(f"C{i};{'FM'[i % 2]}\n" for i in range(20)))
+    assert "Identificador potencial" in pagina.inner_text("#colunas tbody tr:nth-child(1)")
+
+
+def test_ficheiro_grande_avisa_que_esta_a_ler(pagina):
+    pagina.evaluate("""() => { window.vistos = [];
+      new MutationObserver(() => window.vistos.push(document.getElementById('estado-ficheiro').innerText))
+        .observe(document.getElementById('estado-ficheiro'), { childList: true, characterData: true, subtree: true }); }""")
+    pagina.set_input_files("#ficheiro", ficheiro("grande.csv", "idade;sexo\n" + "30;F\n" * 250000))
+    pagina.wait_for_function("() => document.getElementById('estado-ficheiro').innerText.includes('250000 registos')", timeout=20000)
+    assert "A ler grande.csv" in pagina.evaluate("window.vistos[0]")
+
+
+@pytest.mark.parametrize("idioma", ["pt", "en"])
+def test_acessibilidade_sem_falhas_graves(pagina, idioma):
+    """Precisa de `npm ci`. O axe encontra só parte dos problemas: não substitui um leitor de ecrã."""
+    axe = DOCS.parent / "node_modules" / "axe-core" / "axe.min.js"
+    assert axe.exists(), "corre npm ci"
+    if idioma == "en":
+        pagina.click("#idioma")
+    carregar_bytes(pagina, "livro.xlsx", livro({"Um": [["id", "sexo", "vazia"], *[[f"x{i}", "FM"[i % 2], None] for i in range(20)]], "Dois": [["a"], [1]]}))
+    pagina.click("#proprias summary")
+    pagina.click("#atacar")
+    pagina.evaluate(axe.read_text(encoding="utf-8"))
+    falhas = pagina.evaluate("axe.run().then(r => r.violations.filter(v => v.impact !== 'minor').map(v => [v.id, v.impact, v.nodes.length]))")
+    assert falhas == []

@@ -9,6 +9,20 @@
     return e;
   }
 
+  function escolha(id, rotulo, opcoes, valor, aoMudar) {
+    const s = criar('select');
+    s.id = id;
+    if (rotulo) s.setAttribute('aria-label', rotulo);
+    for (const [v, texto] of opcoes) {
+      const o = criar('option', '', texto);
+      o.value = v;
+      s.append(o);
+    }
+    s.value = valor;
+    s.addEventListener('change', () => aoMudar(s.value));
+    return s;
+  }
+
   // linhas: [rótulo, antes, depois, texto do resultado?, estado?]
   function tabelaComparacao(tabela, titulo, cabecalhos, linhas) {
     const thead = criar('thead');
@@ -35,5 +49,5 @@
     tabela.replaceChildren(criar('caption', '', titulo), thead, tbody);
   }
 
-  global.LetheDom = { criar, tabelaComparacao };
+  global.LetheDom = { criar, escolha, tabelaComparacao };
 })(window);

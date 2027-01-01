@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const VERSAO = '0.2.0';
+  const VERSAO = '0.3.0';
 
   const escapar = (v) => String(v ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -32,13 +32,13 @@ tbody th{font-weight:600}thead th{font-weight:400;color:#465778;font-size:.9em}
 <body>
 <h1>${escapar(t('rel_titulo'))}</h1>
 ${tabela(null, [
-    [t('rel_ficheiro'), d.nome], [t('rel_sha'), d.sha], [t('rel_registos'), d.registos],
+    [t('rel_ficheiro'), d.nome], [t('rel_sha'), d.sha], ...d.factos, [t('rel_registos'), d.registos],
     [t('rel_lista'), d.lista ? d.lista.nome : t('rel_nenhuma')], ...(d.lista ? [[t('rel_sha'), d.lista.sha]] : []),
     [t('rel_data'), d.data], [t('rel_versao'), VERSAO], [t('rel_metodo'), t('fonte')],
     [t('rel_pessoa'), d.pessoa], [t('rel_regra'), t('rel_regra_texto')],
   ])}
 ${h2('rel_colunas')}
-${tabela([t('c_coluna'), t('c_papel'), t('rel_nivel')], d.colunas)}
+${tabela([t('c_coluna'), t('c_papel'), t('rel_origem'), t('rel_nivel')], d.colunas)}
 ${h2('rel_resultados')}
 ${tabela(['', t('antes'), t('depois'), t('resultado'), t('rel_criterio')], d.resultados)}
 ${h2('tabela_utilidade')}

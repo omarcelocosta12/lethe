@@ -34,6 +34,8 @@ The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation
 
 With your own file, LETHE also:
 
+- **suggests what each column is, and says why**: with high, medium or low confidence, and asks you to review the uncertain ones;
+- **lets you pick the Excel sheet**, and warns about empty columns, misaligned rows and duplicates;
 - **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
 - **shows which columns expose people the most**;
 - **finds emails, phone numbers, Portuguese tax numbers and IBANs inside free text**, and covers them;
@@ -76,6 +78,8 @@ npm ci && npm run check
 - **Withstanding the three attacks does not mean anonymous.** It means the file withstood these attacks, with these columns and this list.
 - **Pseudonymised data is, in principle, still personal data** under the GDPR.
 - **You choose what each column is.** LETHE suggests it, but a wrong choice changes the result.
+- **Confidence in a suggestion is a rule, not a probability.** Its accuracy has not been measured on real files.
+- **Files have limits:** 50 MB, 300,000 records and 4 million cells.
 - **It does not find names inside free text.** Check columns such as notes yourself.
 - **It is not the first tool in this field.** [ARX](https://github.com/arx-deidentifier/arx) is far more complete for real anonymisation work. [Anonymeter](https://github.com/statice/anonymeter) measures the same three risks in synthetic data. LETHE is for showing the problem quickly, in Portuguese and English.
 

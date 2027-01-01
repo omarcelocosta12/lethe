@@ -80,7 +80,7 @@ Nothing here is legal advice.
 
 ## How it was made
 
-I built this with Claude, Anthropic's AI assistant, which wrote most of the code. I set the goal, chose the approach and approved the design. The [design and build plan](specs/) are in the repository, in Portuguese.
+I set the goal, chose the approach and approved the design. The [design and build plan](specs/) are in the repository, in Portuguese.
 
 ## Licence
 

@@ -174,7 +174,7 @@ Conteúdo: nome e resumo SHA-256 dos ficheiros, data, versão do LETHE e das ori
 Sem framework e sem passo de compilação, como o resto do LETHE.
 
 **A corrigir no que já existe**
-1. `docs/index.html` tem no fim um `<script type="module">` que não pertence ao projeto (veio da pré-visualização no Claude). Retirar.
+1. `docs/index.html` tem no fim um `<script type="module">` que não pertence ao projeto (veio da pré-visualização). Retirar.
 2. O README diz "Não tem interface gráfica", mas tem. Corrigir.
 3. `idSeguro()` em `app.js` pode dar o mesmo id a duas colunas com símbolos diferentes. Usar o índice da coluna.
 4. Um CSV com cabeçalhos repetidos perde dados em silêncio em `csv.js`. Recusar com mensagem clara.

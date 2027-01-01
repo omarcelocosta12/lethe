@@ -1,6 +1,6 @@
 # LETHE Red Team, demo: plano de implementação
 
-> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: usar superpowers:subagent-driven-development ou superpowers:executing-plans, tarefa a tarefa. Os passos usam caixas `- [ ]`.
+> **Para quem executa:** tarefa a tarefa. Os passos usam caixas `- [ ]`.
 
 **Objetivo:** uma página em que, com um clique, se ataca um ficheiro fictício "anonimizado", se vê os nomes reaparecer e se corrige o problema.
 

@@ -80,7 +80,7 @@ Nada aqui substitui aconselhamento jurídico.
 
 ## Como foi feito
 
-Fiz este projeto com o Claude, o assistente de IA da Anthropic, que escreveu a maior parte do código. Eu defini o objetivo, escolhi o caminho e aprovei o desenho. A [especificação e o plano](specs/) estão no repositório.
+Eu defini o objetivo, escolhi o caminho e aprovei o desenho. A [especificação e o plano](specs/) estão no repositório.
 
 ## Licença
 

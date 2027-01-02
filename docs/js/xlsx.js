@@ -46,16 +46,18 @@
     }
     if (e.metodo !== 8) throw new Error('compressão desconhecida');
     const leitor = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-    const partes = [];
+    // Descodifica-se à medida que sai: o Safari não consegue reler de um Blob um texto muito grande.
+    const descodificador = new TextDecoder();
+    let texto = '';
     // O tamanho declarado pode mentir, por isso conta-se o que sai de facto.
     for (;;) {
       const { done, value } = await leitor.read();
       if (done) break;
       gasto.bytes += value.length;
       if (gasto.bytes > MAXIMO) { await leitor.cancel(); throw Csv.erroGrande('descomprimido'); }
-      partes.push(value);
+      texto += descodificador.decode(value, { stream: true });
     }
-    return new Blob(partes).text();
+    return texto + descodificador.decode();
   }
 
   function xml(texto) {

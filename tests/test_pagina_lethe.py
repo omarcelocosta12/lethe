@@ -8,7 +8,7 @@ import pytest
 
 import lethe
 
-from tests.test_pagina import DOCS, browser, endereco  # noqa: F401
+from tests.test_pagina import DO_BROWSER, DOCS, MOTOR, TAB, browser, endereco  # noqa: F401
 
 PESSOAS = [("Ana Silva", "100000002", "1984-03-07", "4700-123", "F", "asma"),
            ("Rui Costa", "100000371", "1984-09-01", "4700-200", "M", "gripe"),
@@ -28,7 +28,7 @@ def pagina(browser, endereco):  # noqa: F811
     pag = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
     pag.set_default_timeout(3000)
     erros = []
-    pag.on("console", lambda m: erros.append(m.text) if m.type in ("error", "warning") else None)
+    pag.on("console", lambda m: erros.append(m.text) if m.type in ("error", "warning") and DO_BROWSER not in m.text else None)
     pag.on("pageerror", lambda e: erros.append(str(e)))
     pag.goto(endereco.replace("ataque.html", "index.html"), wait_until="networkidle")
     pag.wait_for_selector("#resultados", state="visible")
@@ -176,6 +176,8 @@ def test_idioma_mantem_escolhas_e_traduz_tudo(pagina):
 def test_cabe_no_ecra(pagina, largura):
     pagina.set_viewport_size({"width": largura, "height": 800})
     for _ in range(2):
+        # Mede-se depois de a página se reorganizar: o WebKit 26 devolvia a medida antiga.
+        pagina.evaluate("() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))")
         assert pagina.evaluate("document.documentElement.scrollWidth") <= largura
         pagina.click("#idioma")
 
@@ -183,7 +185,7 @@ def test_cabe_no_ecra(pagina, largura):
 def test_so_com_teclado(pagina):
     def ate(id_):
         for _ in range(60):
-            pagina.keyboard.press("Tab")
+            pagina.keyboard.press(TAB)
             if pagina.evaluate("document.activeElement.id") == id_:
                 return
         pytest.fail(id_)
@@ -783,6 +785,7 @@ def imprimir(pagina):
     return pagina.evaluate("document.getElementById('impressao').shadowRoot.querySelector('.rel').textContent")
 
 
+@pytest.mark.skipif(MOTOR != "chromium", reason="só o Chromium gera PDF sem janela")
 def test_pdf_tem_capa_seccoes_e_declaracao(pagina):
     pedidos = []
     pagina.on("request", lambda r: pedidos.append(r.url))
@@ -901,3 +904,32 @@ def test_relatorio_diz_a_area_e_que_nao_mudou_contas(pagina):
     pagina.click("#idioma")
     assert pagina.input_value("#perfil") == "rh"
     assert "Human resources. It only gave tips" in relatorio()
+
+
+def test_na_impressao_so_aparece_o_relatorio(pagina):
+    """O que se pode confirmar do PDF em qualquer browser, sem abrir a janela de imprimir."""
+    corrigir_exemplo(pagina)
+    pagina.evaluate("window.print = () => {}")
+    pagina.click("#guardar-pdf")
+    assert not pagina.is_visible("#impressao .rel")
+    pagina.emulate_media(media="print")
+    assert pagina.is_visible("#impressao .rel")
+    assert not any(pagina.is_visible(x) for x in ("#largar", "#preparar", "#resultados", "footer"))
+    assert pagina.locator("#impressao .rel section").count() == 14
+    assert pagina.evaluate("getComputedStyle(document.querySelector('#impressao').shadowRoot.querySelector('h2')).fontWeight") >= "700"
+    pagina.emulate_media(media="screen")
+
+
+def test_ficheiro_escolhido_antes_de_os_scripts_chegarem(browser, endereco):  # noqa: F811
+    """O botão já se vê numa ligação lenta: o ficheiro escolhido não pode ser trocado pelo exemplo."""
+    pag = browser.new_page()
+    espera = []
+    pag.route("**/js/lethe-ui.js", lambda rota: espera.append(rota))
+    pag.goto(endereco.replace("ataque.html", "index.html"), wait_until="commit")
+    pag.wait_for_selector("#ficheiro", state="attached")
+    pag.set_input_files("#ficheiro", {"name": "cedo.csv", "mimeType": "text/csv", "buffer": b"idade;cidade\n30;Faro\n31;Braga\n"})
+    while not espera:
+        pag.wait_for_timeout(50)
+    espera[0].continue_()
+    pag.wait_for_function("() => document.querySelector('#estado-ficheiro').innerText.includes('cedo.csv')", timeout=5000)
+    pag.close()

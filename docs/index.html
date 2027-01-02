@@ -8,36 +8,48 @@
 <meta name="color-scheme" content="light">
 <title>LETHE: testa um ficheiro teu</title>
 <meta name="description" content="Testa se um CSV ou Excel ainda permite identificar pessoas, corrige o risco e guarda o resultado. Tudo corre no browser.">
+<link rel="canonical" href="https://omarcelocosta12.github.io/lethe/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:url" content="https://omarcelocosta12.github.io/lethe/">
+<meta property="og:title" content="LETHE: testa um ficheiro teu">
+<meta property="og:description" content="Testa se um CSV ou Excel ainda permite identificar pessoas, corrige o risco e guarda o resultado. Tudo corre no browser.">
+<meta property="og:image" content="https://omarcelocosta12.github.io/lethe/img/partilha-lethe.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Página do LETHE, com o botão para escolher um CSV ou Excel">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
+<link rel="preload" href="fontes/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/ataque.css">
 <link rel="stylesheet" href="css/lethe.css">
 </head>
 <body>
 <header class="barra">
   <a href="index.html" class="marca">LETHE</a>
-  <nav><a href="ataque.html" data-t="ver_demo"></a> <button type="button" id="idioma" class="discreto"></button></nav>
+  <nav><a href="ataque.html" data-t="ver_demo">Ver a demo</a> <button type="button" id="idioma" class="discreto">English</button></nav>
 </header>
 
 <main>
   <section class="abertura">
     <div class="abertura-texto">
       <h1 data-t="titulo">Testa o teu ficheiro antes de o partilhares</h1>
-      <p class="entrada" data-t="entrada"></p>
+      <p class="entrada" data-t="entrada">Carrega um CSV ou um Excel. O LETHE ataca-o como faria alguém curioso, mostra quem ainda se consegue identificar e ajuda-te a corrigir.</p>
     </div>
     <div class="folha largar" id="largar">
-      <h2 data-t="largar_titulo"></h2>
+      <h2 data-t="largar_titulo">Arrasta um ficheiro para aqui</h2>
       <div class="botoes">
         <span class="escolher">
           <input type="file" id="ficheiro" accept=".csv,.xlsx,.xlsm,text/csv">
-          <label for="ficheiro" class="principal" data-t="largar_botao"></label>
+          <label for="ficheiro" class="principal" data-t="largar_botao">Escolher CSV ou Excel</label>
         </span>
-        <button type="button" id="exemplo" class="secundario" data-t="exemplo"></button>
+        <button type="button" id="exemplo" class="secundario" data-t="exemplo" hidden>Voltar ao exemplo</button>
       </div>
-      <p id="estado-ficheiro" class="estado" role="status"></p>
+      <p id="estado-ficheiro" class="estado" role="status">A mostrar um exemplo fictício com 500 registos. Escolhe um ficheiro para testares o teu.</p>
       <div id="folha-area" class="importante" hidden></div>
       <dl id="detalhes" class="factos" hidden></dl>
       <div id="avisos-ficheiro" class="avisos" hidden></div>
-      <p class="nota" data-t="largar_nota"></p>
+      <p class="nota" data-t="largar_nota">O ficheiro é lido no teu browser. Não é enviado nem guardado.</p>
     </div>
   </section>
 
@@ -47,74 +59,74 @@
 
   <div id="preparar" hidden>
     <section class="corrigir" id="classificar">
-      <h2 data-t="classificar_titulo"></h2>
-      <p class="entrada" data-t="classificar_entrada"></p>
+      <h2 data-t="classificar_titulo">O que o LETHE encontrou</h2>
+      <p class="entrada" data-t="classificar_entrada">O LETHE olha para o título e para os valores de cada coluna e propõe o que ela é. Pode enganar-se.</p>
       <dl id="resumo-colunas" class="factos contas"></dl>
       <div class="importante">
-        <label for="perfil" data-t="perfil"></label>
+        <label for="perfil" data-t="perfil">Área dos dados (opcional)</label>
         <div id="perfil-campo"></div>
       </div>
       <div id="perfil-ajuda" hidden></div>
     </section>
 
     <section class="corrigir" id="confirmar">
-      <h2 data-t="preparar_titulo"></h2>
-      <p class="entrada" data-t="preparar_entrada"></p>
+      <h2 data-t="preparar_titulo">Confirma cada coluna</h2>
+      <p class="entrada" data-t="preparar_entrada">Isto é uma sugestão. Corrige o que estiver errado, porque o resultado depende destas escolhas.</p>
       <div class="revisao">
         <p id="por-rever" class="estado" role="status" tabindex="-1"></p>
-        <p class="marcar" id="so-incertas-area"><input type="checkbox" id="so-incertas"> <label for="so-incertas" data-t="so_incertas"></label></p>
-        <button type="button" id="aceitar-todas" class="secundario" data-t="aceitar_todas"></button>
+        <p class="marcar" id="so-incertas-area"><input type="checkbox" id="so-incertas"> <label for="so-incertas" data-t="so_incertas">Ver só as incertas</label></p>
+        <button type="button" id="aceitar-todas" class="secundario" data-t="aceitar_todas">Aceitar as sugestões por rever</button>
       </div>
       <table id="colunas" class="colunas"></table>
 
       <details id="proprias">
-        <summary data-t="proprias_titulo"></summary>
-        <p class="explica" data-t="proprias_entrada"></p>
+        <summary data-t="proprias_titulo">Criar uma classificação própria</summary>
+        <p class="explica" data-t="proprias_entrada">Dá-lhe o nome que usas na tua organização e diz como conta nos ataques. O nome aparece no relatório e não muda nenhum cálculo.</p>
         <form id="propria-form" class="propria-form" novalidate>
-          <div><label for="propria-nome" data-t="propria_nome"></label> <input type="text" id="propria-nome" maxlength="60" autocomplete="off"></div>
-          <div><label for="propria-papel" data-t="propria_papel"></label> <div id="propria-papel-campo"></div></div>
-          <button type="submit" id="propria-juntar" class="secundario" data-t="propria_juntar"></button>
+          <div><label for="propria-nome" data-t="propria_nome">Nome</label> <input type="text" id="propria-nome" maxlength="60" autocomplete="off"></div>
+          <div><label for="propria-papel" data-t="propria_papel">Conta como</label> <div id="propria-papel-campo"></div></div>
+          <button type="submit" id="propria-juntar" class="secundario" data-t="propria_juntar">Criar</button>
         </form>
         <p id="propria-aviso" class="estado" role="status"></p>
         <ul id="propria-lista" class="propria-lista"></ul>
       </details>
 
       <div id="texto-livre" hidden>
-        <h3 data-t="texto_titulo"></h3>
+        <h3 data-t="texto_titulo">Há dados pessoais ou organizações no meio do texto</h3>
         <p id="texto-achados" class="explica"></p>
-        <p class="marcar"><input type="checkbox" id="tapar" checked> <label for="tapar" data-t="texto_tapar"></label></p>
-        <p class="marcar" id="tapar-org-linha"><input type="checkbox" id="tapar-org"> <label for="tapar-org" data-t="texto_tapar_org"></label></p>
+        <p class="marcar"><input type="checkbox" id="tapar" checked> <label for="tapar" data-t="texto_tapar">Tapar os dados pessoais no ficheiro corrigido</label></p>
+        <p class="marcar" id="tapar-org-linha"><input type="checkbox" id="tapar-org"> <label for="tapar-org" data-t="texto_tapar_org">Tapar também as organizações</label></p>
       </div>
 
     </section>
 
     <section class="corrigir" id="qualidade">
-      <h2 data-t="qual_titulo"></h2>
-      <p class="entrada" data-t="qual_entrada"></p>
+      <h2 data-t="qual_titulo">Qualidade dos dados</h2>
+      <p class="entrada" data-t="qual_entrada">São possíveis erros do ficheiro, e não riscos para as pessoas. O LETHE não corrige nenhum.</p>
       <p id="qualidade-resumo" class="estado" role="status"></p>
       <details id="qualidade-detalhe">
-        <summary data-t="qual_ver"></summary>
+        <summary data-t="qual_ver">Ver os avisos</summary>
         <table id="qualidade-tabela" class="colunas"></table>
       </details>
     </section>
 
     <section class="corrigir" id="passo-atacar">
-      <h2 data-t="atacar_titulo"></h2>
+      <h2 data-t="atacar_titulo">Prepara o ataque</h2>
       <div class="importante pessoa">
-        <label for="pessoa" data-t="pessoa"></label>
+        <label for="pessoa" data-t="pessoa">Que coluna diz de quem é cada registo?</label>
         <div id="pessoa-campo"></div>
         <p class="nota" id="pessoa-nota"></p>
       </div>
 
-      <h3 data-t="lista_titulo"></h3>
-      <p class="explica" data-t="lista_entrada"></p>
-      <p class="marcar"><input type="checkbox" id="legitimo"> <label for="legitimo" data-t="legitimo"></label></p>
-      <p class="ficheiro-lista"><span class="escolher"><input type="file" id="lista" accept=".csv,.xlsx,.xlsm,text/csv" disabled><label for="lista" class="secundario" data-t="lista_botao"></label></span></p>
+      <h3 data-t="lista_titulo">Outra lista com nomes (opcional)</h3>
+      <p class="explica" data-t="lista_entrada">Serve para testar se outra lista devolve os nomes, por exemplo a de clientes. Só verás contagens, nunca os nomes.</p>
+      <p class="marcar"><input type="checkbox" id="legitimo"> <label for="legitimo" data-t="legitimo">Tenho legitimidade para usar esta lista neste teste.</label></p>
+      <p class="ficheiro-lista"><span class="escolher"><input type="file" id="lista" accept=".csv,.xlsx,.xlsm,text/csv" disabled><label for="lista" class="secundario" data-t="lista_botao">Escolher lista em CSV ou Excel</label></span></p>
       <p id="estado-lista" class="estado" role="status"></p>
       <div id="folha-lista-area" class="importante" hidden></div>
       <fieldset id="mapa" hidden></fieldset>
 
-      <button type="button" id="atacar" class="principal" data-t="atacar"></button>
+      <button type="button" id="atacar" class="principal" data-t="atacar">Atacar o ficheiro</button>
       <p id="preparar-aviso" class="estado erro" role="alert"></p>
     </section>
   </div>
@@ -129,22 +141,22 @@
     <section class="ataque" id="inferir"></section>
 
     <section class="corrigir" id="corrigir">
-      <h2 data-t="corrigir_titulo"></h2>
-      <p class="entrada" data-t="corrigir_entrada"></p>
-      <div id="importante-area" class="importante"><label for="importante" data-t="importante"></label><div id="importante-campo"></div></div>
-      <div class="botoes"><button type="button" id="sugerir" class="principal" data-t="sugerir"></button></div>
+      <h2 data-t="corrigir_titulo">Corrige e volta a atacar</h2>
+      <p class="entrada" data-t="corrigir_entrada">Cada mudança protege as pessoas e tira detalhe a quem vai usar o ficheiro. O teu ficheiro original não muda.</p>
+      <div id="importante-area" class="importante"><label for="importante" data-t="importante">Que coluna te faz mais falta?</label><div id="importante-campo"></div></div>
+      <div class="botoes"><button type="button" id="sugerir" class="principal" data-t="sugerir">Sugerir a melhor correção</button></div>
       <p id="sugestao" class="estado sugestao" role="status"></p>
       <div class="bancada">
         <div class="controlos">
           <div id="niveis" class="controlos"></div>
-          <label for="c-minimo" data-t="minimo"></label>
+          <label for="c-minimo" data-t="minimo">Retirar grupos com menos de</label>
           <div class="deslizar">
             <input type="range" id="c-minimo" min="1" max="20" step="1" value="1">
             <output id="v-minimo" for="c-minimo"></output>
           </div>
-          <p class="marcar"><input type="checkbox" id="c-unicos"> <label for="c-unicos" data-t="tirar_unicos"></label></p>
-          <p class="marcar"><input type="checkbox" id="c-ilegiveis"> <label for="c-ilegiveis" data-t="tirar_ilegiveis"></label></p>
-          <div class="botoes"><button type="button" id="repor" class="secundario" data-t="repor"></button></div>
+          <p class="marcar"><input type="checkbox" id="c-unicos"> <label for="c-unicos" data-t="tirar_unicos">Retirar os registos que continuem únicos</label></p>
+          <p class="marcar"><input type="checkbox" id="c-ilegiveis"> <label for="c-ilegiveis" data-t="tirar_ilegiveis">Retirar os registos que não foi possível testar</label></p>
+          <div class="botoes"><button type="button" id="repor" class="secundario" data-t="repor">Repor o original</button></div>
         </div>
         <div class="efeitos">
           <table id="comparacao"></table>
@@ -157,38 +169,38 @@
     <section class="corrigir" id="comparar" hidden></section>
 
     <section class="guardar">
-      <h2 data-t="guardar_titulo"></h2>
-      <p class="entrada" data-t="guardar_entrada"></p>
+      <h2 data-t="guardar_titulo">Guarda o resultado</h2>
+      <p class="entrada" data-t="guardar_entrada">O CSV sai com as correções aplicadas. O relatório regista o que foi testado e não tem nenhum valor do ficheiro.</p>
       <div id="chave-area" hidden>
-        <label for="chave" data-t="chave"></label>
+        <label for="chave" data-t="chave">Chave para pseudonimizar</label>
         <div class="chave-linha">
           <input type="password" id="chave" autocomplete="off" spellcheck="false">
           <button type="button" id="chave-mostrar" class="secundario"></button>
-          <button type="button" id="chave-gerar" class="secundario" data-t="chave_gerar"></button>
-          <button type="button" id="chave-copiar" class="secundario" data-t="chave_copiar"></button>
+          <button type="button" id="chave-gerar" class="secundario" data-t="chave_gerar">Gerar uma chave</button>
+          <button type="button" id="chave-copiar" class="secundario" data-t="chave_copiar">Copiar</button>
         </div>
-        <p class="nota" data-t="chave_nota"></p>
+        <p class="nota" data-t="chave_nota">A mesma chave dá sempre o mesmo pseudónimo. Guarda-a longe do ficheiro. Com pseudónimos, os dados continuam, em princípio, a ser dados pessoais.</p>
       </div>
       <div class="botoes">
-        <button type="button" id="guardar-csv" class="principal" data-t="guardar_csv"></button>
-        <button type="button" id="guardar-pdf" class="secundario" data-t="guardar_pdf"></button>
-        <button type="button" id="guardar-relatorio" class="secundario" data-t="guardar_relatorio"></button>
+        <button type="button" id="guardar-csv" class="principal" data-t="guardar_csv">Descarregar CSV corrigido</button>
+        <button type="button" id="guardar-pdf" class="secundario" data-t="guardar_pdf">Guardar relatório em PDF</button>
+        <button type="button" id="guardar-relatorio" class="secundario" data-t="guardar_relatorio">Descarregar relatório em HTML</button>
       </div>
-      <p class="nota" data-t="guardar_pdf_nota"></p>
+      <p class="nota" data-t="guardar_pdf_nota">O PDF abre na janela de imprimir: escolhe "Guardar como PDF" e desliga os cabeçalhos e rodapés do browser. Para as páginas saírem numeradas, usa o Chrome ou o Edge.</p>
       <p id="guardar-aviso" class="estado" role="status"></p>
     </section>
 
     <section class="limites">
-      <h2 data-t="limites_titulo"></h2>
+      <h2 data-t="limites_titulo">O que isto não prova</h2>
       <ul id="limites"></ul>
-      <p class="fonte"><span data-t="fonte"></span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao"></a></p>
+      <p class="fonte"><span data-t="fonte">Os três ataques seguem os critérios do CEPD, Guidelines 02/2026, versão 1.0 (rascunho), 7 de julho de 2026.</span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao">Ler as orientações (PDF, em inglês)</a></p>
     </section>
   </div>
 </main>
 
 <footer class="rodape">
-  <p data-t="rodape"></p>
-  <p><a href="ataque.html" data-t="rodape_demo"></a></p>
+  <p data-t="rodape">Código aberto. Tudo corre no teu browser e nada é enviado.</p>
+  <p><a href="ataque.html" data-t="rodape_demo">Ver a demo LETHE Red Team</a></p>
 </footer>
 
 <script src="js/moldura.js"></script>

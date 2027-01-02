@@ -181,7 +181,18 @@ O PDF é criado pela janela de impressão do browser, sem bibliotecas. As págin
 | Células | 4 milhões |
 | Elementos no XML de um Excel | 24,6 milhões |
 
-Acima disto o ficheiro é recusado, com o motivo. Num computador portátil, em Chromium, um ficheiro de 300 000 registos e 13 colunas leu-se em 1,4 segundos em CSV e em 10 segundos em Excel. Durante esse tempo a página não responde.
+Acima disto o ficheiro é recusado, com o motivo. Enquanto lê ou calcula, a página não responde.
+
+Tempos num computador portátil, com dados inventados, medidos uma vez em 02/01/2027. Variam com a máquina e com o ficheiro.
+
+| | Chromium | Firefox | WebKit (motor do Safari) |
+|---|---|---|---|
+| CSV de 100 000 registos e 8 colunas: ler | 0,9 s | 1,0 s | 0,6 s |
+| O mesmo: atacar | 1,4 s | 1,8 s | 1,2 s |
+| O mesmo: sugerir a correção | 6,3 s | 6,3 s | 5,5 s |
+| Excel de 300 000 registos e 13 colunas: ler | 8 s | 27,5 s | 18,2 s |
+
+Com 300 000 registos em CSV, no Chromium: ler 2,6 s, atacar 5 s e sugerir 13,2 s, com cerca de 760 MB de memória no fim. Num telemóvel, usa ficheiros mais pequenos.
 
 De um Excel leem-se só os valores de uma folha. As fórmulas não são calculadas: conta o último resultado que o Excel guardou. As macros de um `.xlsm` não são lidas nem executadas. Um ficheiro com `DOCTYPE` no XML é recusado. Ficheiros com palavra-passe e `.xls` antigos não são suportados.
 

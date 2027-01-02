@@ -29,10 +29,34 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python -m pytest -q
 
+  # As mesmas páginas no Firefox e no motor do Safari.
+  outros-browsers:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      LETHE_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
+      - run: pip install --require-hashes -r .github/requirements-ci.txt
+      - run: pip install --no-deps -e .
+      - run: playwright install --with-deps ${{ matrix.browser }}
+      - run: python -m pytest -q tests/test_pagina.py tests/test_pagina_lethe.py tests/test_seguranca.py
+
   # Só publica o site depois de os testes passarem.
   publicar:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: testes
+    needs: [testes, outros-browsers]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:

@@ -10,6 +10,7 @@
   const Csv = window.LetheCsv;
   const Ui = window.LetheImportarUi;
   const Painel = window.LethePainelUi;
+  const CompararUi = window.LetheCompararUi;
   const { criar, escolha, tabelaComparacao } = window.LetheDom;
   const { ATAQUES } = window.LethePainel;
 
@@ -126,7 +127,7 @@
   const auxiliar = () => (estado.lista ? { linhas: estado.lista.linhas, mapa: estado.mapa } : null);
 
   function calcular(original) {
-    const colunas = original ? estado.colunas.map((c) => ({ ...c, nivel: 'original' })) : estado.colunas;
+    const colunas = original ? noOriginal() : estado.colunas;
     return N.analisar(original ? estado.ficheiro.linhas : estado.linhas, {
       colunas,
       minimo: original ? 1 : estado.minimo,
@@ -280,10 +281,22 @@
     return daLista ? t('duvida_lista')(daLista) : t('duvida_falta')(r.porTestar);
   }
 
-  const resumir = (r) => window.LethePainel.resumir({
-    colunas: estado.colunas, resultado: r, exposicao: estado.exposicao, mapa: estado.lista ? estado.mapa : {},
-    texto: el('tapar').checked ? [] : estado.achados.filter((a) => tiposDe(a).some(pessoal)).map((a) => a.coluna),
+  const colunasCom = (quer) => estado.achados.filter((a) => tiposDe(a).some(quer)).map((a) => a.coluna);
+  const noOriginal = () => estado.colunas.map((c) => ({ ...c, nivel: 'original' }));
+
+  const resumir = (r, original = false) => window.LethePainel.resumir({
+    colunas: original ? noOriginal() : estado.colunas, resultado: r, exposicao: estado.exposicao, mapa: estado.lista ? estado.mapa : {},
+    texto: !original && el('tapar').checked ? [] : colunasCom(pessoal),
   });
+
+  const comparar = (o, r, resumo) => window.LetheComparar.comparar({
+    antes: o, depois: r, resumoAntes: resumir(o, true), resumoDepois: resumo, colunas: estado.colunas, registos: estado.ficheiro.linhas.length,
+    minimo: estado.minimo, tirarUnicos: estado.tirarUnicos, tirarIlegiveis: estado.tirarIlegiveis,
+    tapado: el('tapar').checked ? colunasCom(pessoal) : [], organizacoes: el('tapar-org').checked ? colunasCom((x) => !pessoal(x)) : [],
+  });
+
+  const utilidadeCompleta = (o, r, c) => CompararUi.linhasUtilidade(t, c, estado.colunas.filter((x) => x.papel === 'qi')
+    .map((x) => [x.coluna, o.distintos[x.coluna], r.distintos[x.coluna], x.nivel === 'removida']));
 
   function paraPainel(r, resumo) {
     const corrigido = estado.minimo > 1 || estado.tirarUnicos || estado.tirarIlegiveis || estado.colunas.some((c) => c.papel === 'qi' && c.nivel !== 'original');
@@ -338,6 +351,9 @@
 
     tabelaComparacao(el('comparacao'), t('tabela_ataques'), ['', t('antes'), t('depois'), t('resultado')], linhasComparacao(o, r));
     tabelaComparacao(el('utilidade'), t('tabela_utilidade'), ['', t('antes'), t('depois')], linhasUtilidade(o, r));
+
+    const c = comparar(o, r, resumo);
+    CompararUi.desenhar(el('comparar'), t, c, utilidadeCompleta(o, r, c));
 
     el('c-unicos').checked = estado.tirarUnicos;
     el('c-ilegiveis').checked = estado.tirarIlegiveis;
@@ -477,7 +493,7 @@
   }
 
   async function guardarCsv() {
-    const { mantidos } = calcular(false);
+    const { mantidos, comuns } = calcular(false);
     if (!mantidos.length) return avisar('guardar-aviso', t('vazio_guardar'));
     const chave = el('chave').value;
     if (paraPseudonimizar().length && !chave) {
@@ -490,7 +506,7 @@
       const r = await window.LetheCrypto.pseudonimizarColuna(window.LetheCrypto.paraBytes(chave), valores, c.detecao ? c.detecao.tipo : 'ID');
       pseudonimos[c.coluna] = r.valores;
     }
-    const { headers, rows } = N.exportar(estado.linhas, estado.colunas, mantidos, pseudonimos);
+    const { headers, rows } = N.exportar(estado.linhas, estado.colunas, mantidos, pseudonimos, comuns);
     const seguro = Csv.neutralizarFormula;
     const linhas = rows.map((l) => Object.fromEntries(headers.map((h) => [seguro(h), seguro(l[h])])));
     return descarregar(`${nomeBase()}${t('sufixo_csv')}.csv`, Csv.paraCsv(headers.map(seguro), linhas, estado.ficheiro.delimitador), 'text/csv');
@@ -503,35 +519,42 @@
     return t('rel_fica');
   }
 
-  function guardarRelatorio() {
+  function dadosDoRelatorio() {
     const o = calcular(true);
     const r = calcular(false);
     const resumo = resumir(r);
-    const criterios = ['rel_par_isolar', 'rel_par_isolar', 'rel_par_ligar', 'rel_par_inferir'];
-    const html = window.LetheRelatorio.gerar({
+    const c = comparar(o, r, resumo);
+    const painel = paraPainel(r, resumo);
+    const corrigido = c.transformacoes.length > 0;
+    const agora = new Date();
+    const dois = (n) => String(n).padStart(2, '0');
+    const dia = [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map(dois).join('');
+    return {
+      id: `LETHE-${dia}-${dois(agora.getHours())}${dois(agora.getMinutes())}-${estado.ficheiro.sha.slice(0, 8)}`,
       nome: estado.ficheiro.nome,
       sha: estado.ficheiro.sha,
       registos: estado.ficheiro.linhas.length,
       lista: estado.lista,
-      data: new Intl.DateTimeFormat(t('lang'), { dateStyle: 'long', timeStyle: 'short' }).format(new Date()),
+      data: new Intl.DateTimeFormat(t('lang'), { dateStyle: 'long', timeStyle: 'short' }).format(agora),
       factos: Ui.factos(t, estado.ficheiro),
-      colunas: estado.colunas.map((c) => [c.coluna, Ui.nomePapel(t, c), Ui.origem(t, c), tratamentoFinal(c)]),
-      resultados: linhasComparacao(o, r).map(([a, b, c, d], i) => [a, b, c, d, t(criterios[i])]),
-      utilidade: linhasUtilidade(o, r),
-      versao: t(paraPainel(r, resumo).corrigido ? 'rel_corrigido' : 'p_original'),
-      resumo: Painel.frase(t, resumo),
-      contas: Painel.factos(t, paraPainel(r, resumo)),
-      encontrado: resumo.vulnerabilidades.map((v) => [t(`${v.ataque}_nome`), Painel.vulnerabilidade(t, v)]),
-      acoes: resumo.acoes.map((a) => [t(`${a.ataque}_nome`), Painel.acao(t, a)]),
+      colunas: estado.colunas.map((x) => [x.coluna, Ui.nomePapel(t, x), Ui.origem(t, x), tratamentoFinal(x)]),
+      resumo, comparacao: c, corrigido,
+      versao: t(corrigido ? 'rel_corrigido' : 'p_original'),
+      contas: Painel.factos(t, painel),
+      utilidade: utilidadeCompleta(o, r, c),
+      exposicao: estado.exposicao,
       qualidade: Painel.linhasQualidade(t, qualidade(), estado.colunas),
-      minimo: t('minimo_valor')(estado.minimo),
-      unicos: t(estado.tirarUnicos ? 'rel_sim' : 'rel_nao'),
       fora: r.porTestar,
-      ilegiveis: t(estado.tirarIlegiveis ? 'rel_sim' : 'rel_nao'),
       pessoa: estado.pessoa === null ? t('rel_pessoa_registo') : t('rel_pessoa_coluna')(estado.pessoa || '-', o.pessoas),
       texto: textoNoRelatorio(),
-    }, t);
-    return descarregar(`${nomeBase()}${t('sufixo_relatorio')}.html`, html, 'text/html');
+    };
+  }
+
+  const guardarRelatorio = () => descarregar(`${nomeBase()}${t('sufixo_relatorio')}.html`, window.LetheRelatorio.gerar(dadosDoRelatorio(), t), 'text/html');
+
+  function guardarPdf() {
+    avisar('guardar-aviso', '');
+    window.LetheRelatorio.imprimir(dadosDoRelatorio(), t, `${nomeBase()}${t('sufixo_relatorio')}`);
   }
 
   // ---------- ações ----------
@@ -638,6 +661,7 @@
   });
   el('guardar-csv').addEventListener('click', guardarCsv);
   el('guardar-relatorio').addEventListener('click', guardarRelatorio);
+  el('guardar-pdf').addEventListener('click', guardarPdf);
 
   if (new URLSearchParams(location.search).get('lang') === 'en') estado.idioma = 'en';
   desenhar();

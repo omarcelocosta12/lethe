@@ -119,5 +119,5 @@
     el('qualidade-tabela').replaceChildren(...(avisos.length ? tabela([t('c_coluna'), t('qual_problema'), t('p_registos')], linhasQualidade(t, avisos, colunas)) : []));
   }
 
-  global.LethePainelUi = { desenharPainel, detalhesDe, desenharQualidade, linhasQualidade, frase, acao, vulnerabilidade, factos };
+  global.LethePainelUi = { desenharPainel, detalhesDe, desenharQualidade, linhasQualidade, frase, acao, vulnerabilidade, factos, medida, tabela, enumerar, numero, parte };
 })(window);

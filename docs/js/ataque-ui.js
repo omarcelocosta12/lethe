@@ -204,7 +204,7 @@
   function desenharControlos() {
     for (const c of QI) {
       const select = el(CONTROLOS[c]);
-      select.replaceChildren(...G.NIVEIS[TIPOS[c]].map((nivel) => {
+      select.replaceChildren(...G.NIVEIS[TIPOS[c]].filter((n) => n !== 'raros').map((nivel) => {
         const o = criar('option', '', t(nivel === 'removida' ? 'op_removida' : `op_${TIPOS[c]}_${nivel}`));
         o.value = nivel;
         return o;

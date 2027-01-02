@@ -31,12 +31,15 @@
     return media + 2 * (1 - mantidas / linhas);
   }
 
-  function tabelaNiveis(linhas, qis, importante) {
+  const semEfeito = (a, b) => a.codigos.every((c, i) => c === b.codigos[i]);
+
+  function tabelaNiveis(linhas, qis, importante, quem) {
     return qis.map((c) => {
       const peso = c.coluna === importante ? PESO_IMPORTANTE : 1;
       const base = distintos(linhas.map((l) => G.generalizarValor(l[c.coluna], c.tipo, 'original')));
-      return G.NIVEIS[c.tipo].map((nivel) => {
-        const valores = linhas.map((l) => G.generalizarValor(l[c.coluna], c.tipo, nivel));
+      const niveis = G.NIVEIS[c.tipo].map((nivel) => {
+        const comuns = nivel === 'raros' ? G.valoresComuns(linhas, c.coluna, quem) : undefined;
+        const valores = linhas.map((l) => G.generalizarValor(l[c.coluna], c.tipo, nivel, comuns));
         const codigos = new Map();
         return {
           nivel,
@@ -48,13 +51,15 @@
           }),
         };
       });
+      // Juntar raros numa coluna que não os tem só gastava tempo de procura.
+      return niveis.filter((n) => n.nivel !== 'raros' || !semEfeito(n, niveis[0]));
     });
   }
 
   function perda(linhas, colunas, niveis, mantidas) {
     const qis = colunas.filter((c) => c.papel === 'qi');
     const t = tabelaNiveis(linhas, qis);
-    return total(qis.map((c, i) => t[i].find((x) => x.nivel === niveis[c.coluna]).perda), mantidas, linhas.length);
+    return total(qis.map((c, i) => (t[i].find((x) => x.nivel === niveis[c.coluna]) || t[i][0]).perda), mantidas, linhas.length);
   }
 
   // Com muitas colunas as combinações explodem. Corta níveis intermédios, sempre na coluna
@@ -130,10 +135,10 @@
     const inicial = testar(originais, 1, false, false);
     if (resiste(inicial)) return { resultado: 'ja_resiste', ...semMudar, duvida: duvida(inicial), culpadas: [] };
 
-    const inteira = tabelaNiveis(linhas, qis, importante);
+    const pessoas = pessoa === null ? null : codificar(linhas.map((l) => G.normalizarTexto(l[pessoa])));
+    const inteira = tabelaNiveis(linhas, qis, importante, pessoas ? (_l, i) => pessoas[i] : undefined);
     const tabela = aparar(inteira);
     const codigosOutras = outras.map((c) => codificar(linhas.map((l) => G.normalizarTexto(l[c]))));
-    const pessoas = pessoa === null ? null : codificar(linhas.map((l) => G.normalizarTexto(l[pessoa])));
     const inicio = performance.now();
     let pausa = inicio;
     let completa = null;

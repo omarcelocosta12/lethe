@@ -34,6 +34,13 @@ def _ler(ficheiro: Path) -> csv_utils.LeituraCSV:
         raise typer.Exit(code=1)
 
 
+def _recusar_original(ficheiro: Path, saida: Path) -> None:
+    """O ficheiro original nunca se altera, nem através de outro nome para ele."""
+    if saida.exists() and saida.samefile(ficheiro):
+        typer.secho("A saída é o próprio ficheiro original. Escolhe outro nome em --saida.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+
 @app.command(name="scan")
 def scan_cmd(
     ficheiro: Path = typer.Argument(..., exists=True, help="CSV a analisar."),
@@ -75,6 +82,7 @@ def pseudonymize_cmd(
     ),
 ) -> None:
     """Troca os valores das colunas indicadas por pseudónimos determinísticos (HMAC-SHA256)."""
+    _recusar_original(ficheiro, saida)
     try:
         chave = pseudonymize_mod.carregar_chave(chave_ficheiro)
     except (pseudonymize_mod.ChaveNaoEncontradaError, pseudonymize_mod.ChaveInseguraError) as erro:
@@ -142,6 +150,7 @@ def report_cmd(
     sensivel: Optional[str] = typer.Option(None, "--sensivel"),
 ) -> None:
     """Gera um relatório HTML em PT-PT com a deteção e, se pedido, o risco."""
+    _recusar_original(ficheiro, saida)
     leitura = _ler(ficheiro)
     sugestoes = detection.sugerir_colunas(leitura.dataframe)
 

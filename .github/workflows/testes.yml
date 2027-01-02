@@ -9,9 +9,10 @@ permissions:
   contents: read
 
 # As ações estão presas a um commit: uma etiqueta pode passar a apontar para outro código.
+# O Linux também é fixo: cada versão do Playwright só conhece alguns.
 jobs:
   testes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,7 +33,7 @@ jobs:
   publicar:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: testes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       pages: write

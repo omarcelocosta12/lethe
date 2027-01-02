@@ -148,6 +148,8 @@
       </div>
     </section>
 
+    <section class="corrigir" id="comparar" hidden></section>
+
     <section class="guardar">
       <h2 data-t="guardar_titulo"></h2>
       <p class="entrada" data-t="guardar_entrada"></p>
@@ -163,8 +165,10 @@
       </div>
       <div class="botoes">
         <button type="button" id="guardar-csv" class="principal" data-t="guardar_csv"></button>
+        <button type="button" id="guardar-pdf" class="secundario" data-t="guardar_pdf"></button>
         <button type="button" id="guardar-relatorio" class="secundario" data-t="guardar_relatorio"></button>
       </div>
+      <p class="nota" data-t="guardar_pdf_nota"></p>
       <p id="guardar-aviso" class="estado" role="status"></p>
     </section>
 
@@ -191,12 +195,14 @@
 <script src="js/painel.js"></script>
 <script src="js/qualidade.js"></script>
 <script src="js/sugerir.js"></script>
+<script src="js/comparar.js"></script>
 <script src="js/nomes-pt.js"></script>
 <script src="js/texto-livre.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/dom.js"></script>
 <script src="js/importar-ui.js"></script>
 <script src="js/painel-ui.js"></script>
+<script src="js/comparar-ui.js"></script>
 <script src="js/descarregar.js"></script>
 <script src="exemplo/dados.js"></script>
 <script src="js/textos.js"></script>

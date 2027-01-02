@@ -128,3 +128,18 @@ summary { font-weight: 650; cursor: pointer; padding-block: .6rem; width: fit-co
 @media (max-width: 52rem) {
   .painel td, .painel tbody th, #qualidade-tabela td, #qualidade-tabela tbody th { padding: 0; }
 }
+
+/* antes e depois */
+#comparar { scroll-margin-top: 1rem; }
+#comparar h3 { margin-top: 2.5rem; }
+#comparar table { margin-top: .75rem; }
+#comparar tbody th, #comparar td { padding-block: .8rem; }
+#comparar .encontrado { margin-top: .6rem; padding-left: 1.2rem; max-width: 46rem; }
+#comparar .explica { margin-top: .6rem; }
+#comparar > .nota { margin-top: 1.75rem; max-width: 46rem; }
+.guardar .nota { max-width: 46rem; margin-top: 1rem; }
+@media (max-width: 52rem) {
+  #comparar tbody th, #comparar td { padding: 0; }
+  #comparar td { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem; }
+  #comparar td::before { content: attr(data-rotulo); color: var(--tinta-suave); }
+}

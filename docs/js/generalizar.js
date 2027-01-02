@@ -8,8 +8,10 @@
     data: ['original', 'ano', 'decada', 'removida'],
     postal: ['original', '4', '2', 'removida'],
     numero: ['original', 'faixa5', 'faixa10', 'removida'],
-    categoria: ['original', 'removida'],
+    categoria: ['original', 'raros', 'removida'],
   };
+  const RARO = 5; // um valor de menos de 5 pessoas é raro
+  const OUTROS = '[OUTROS]';
 
   function normalizarTexto(valor) {
     return String(valor == null ? '' : valor)
@@ -93,7 +95,19 @@
     return `${inicio}-${inicio + largura - 1}`;
   }
 
-  function generalizarValor(valor, tipo, nivel) {
+  // Os valores que pelo menos RARO pessoas têm. Os restantes juntam-se em OUTROS.
+  function valoresComuns(linhas, coluna, quem = (_linha, indice) => indice) {
+    const pessoas = new Map();
+    linhas.forEach((l, i) => {
+      const v = normalizarTexto(l[coluna]);
+      if (!pessoas.has(v)) pessoas.set(v, new Set());
+      pessoas.get(v).add(quem(l, i));
+    });
+    return new Set([...pessoas].filter(([, p]) => p.size >= RARO).map(([v]) => v));
+  }
+
+  // `comuns` só faz falta ao nível 'raros', que depende dos outros valores da coluna.
+  function generalizarValor(valor, tipo, nivel, comuns) {
     if (!NIVEIS[tipo] || !NIVEIS[tipo].includes(nivel)) {
       throw new Error(`Nível de generalização desconhecido: ${tipo}/${nivel}`);
     }
@@ -101,14 +115,18 @@
     if (tipo === 'data') return generalizarData(valor, nivel);
     if (tipo === 'postal') return generalizarPostal(valor, nivel);
     if (tipo === 'numero') return generalizarNumero(valor, nivel);
-    return normalizarTexto(valor) || null;
+    const texto = normalizarTexto(valor) || null;
+    if (nivel !== 'raros' || texto === null) return texto;
+    if (!comuns) throw new Error('Faltam os valores comuns da coluna.');
+    return comuns.has(texto) ? texto : normalizarTexto(OUTROS);
   }
 
   function generalizarLinhas(linhas, config) {
     const colunas = Object.keys(config);
+    const comuns = Object.fromEntries(colunas.map((c) => [c, config[c].nivel === 'raros' ? config[c].comuns || valoresComuns(linhas, c) : undefined]));
     return linhas.map((linha) => {
       const nova = { ...linha };
-      for (const c of colunas) nova[c] = generalizarValor(linha[c], config[c].tipo, config[c].nivel);
+      for (const c of colunas) nova[c] = generalizarValor(linha[c], config[c].tipo, config[c].nivel, comuns[c]);
       return nova;
     });
   }
@@ -126,6 +144,6 @@
   }
 
   global.LetheGeneralizar = {
-    NIVEIS, normalizarTexto, lerData, lerNumero, generalizarValor, generalizarLinhas, suprimirPequenos,
+    NIVEIS, RARO, OUTROS, valoresComuns, normalizarTexto, lerData, lerNumero, generalizarValor, generalizarLinhas, suprimirPequenos,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

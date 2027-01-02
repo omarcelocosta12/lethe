@@ -729,3 +729,122 @@ def test_so_organizacoes_nao_conta_como_expor_alguem(pagina):
     assert pagina.is_visible("#tapar-org") and not pagina.is_visible("#tapar")
     pagina.click("#atacar")
     assert "Ficam dados pessoais" not in pagina.inner_text("#resultados")
+
+
+def corrigir_exemplo(pagina):
+    pagina.click("#sugerir")
+    pagina.wait_for_function("() => document.querySelector('#isolar .veredito').innerText.startsWith('Resistiu')")
+
+
+def test_antes_e_depois_diz_o_que_mudou_e_o_que_falta(pagina):
+    assert not pagina.is_visible("#comparar")
+    pagina.locator("#niveis select").first.select_option("decada")
+    texto = pagina.inner_text("#comparar")
+    for x in ("494 de 500", "O que ainda falha", "nascimento", "Menos detalhe: Só a década", "Não prova que o ficheiro é anónimo"):
+        assert x in texto
+    assert pagina.locator("#comparar .encontrado li").count() >= 1
+    corrigir_exemplo(pagina)
+    assert "não encontraram nenhuma" in pagina.inner_text("#comparar")
+    pagina.click("#repor")
+    assert not pagina.is_visible("#comparar")
+
+
+def test_antes_e_depois_no_telemovel_diz_qual_e_qual(pagina):
+    pagina.set_viewport_size({"width": 375, "height": 800})
+    corrigir_exemplo(pagina)
+    rotulos = pagina.eval_on_selector_all("#comparar table:first-of-type tbody tr:first-child td", "l => l.map(x => getComputedStyle(x, '::before').content)")
+    assert rotulos[:2] == ['"Antes"', '"Depois"']
+    assert pagina.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_valores_raros_juntam_se_no_csv(pagina):
+    profissoes = ["professor"] * 12 + ["médica"] * 8 + ["faroleiro", "oleiro"]
+    carregar(pagina, "profissao;turma\n" + "".join(f"{p};a\n" for p in profissoes))
+    pagina.select_option("#papel-0", "qi")
+    pagina.click("#atacar")
+    assert pagina.inner_text("#isolar .valor") == "2"
+    pagina.select_option("#nivel-0", "raros")
+    assert pagina.inner_text("#isolar .veredito") == "Resistiu a este ataque"
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert [x["profissao"] for x in ler_descarga(d.value)[-3:]] == ["médica", "[OUTROS]", "[OUTROS]"]
+    assert "faroleiro" not in pagina.content()
+
+
+SECCOES = ["Identificação", "Ficheiro analisado", "Resumo", "Metodologia", "Resultado: isolar", "Resultado: ligar", "Resultado: inferir", "Formas de expor alguém",
+           "Evidência e exemplos", "Melhorias recomendadas", "Antes e depois", "Qualidade dos dados", "Limitações técnicas", "Observações finais"]
+
+
+def imprimir(pagina):
+    """Troca a janela de imprimir por uma marca: num teste ninguém a fecha."""
+    pagina.evaluate("window.print = () => { window.impresso = true; }")
+    pagina.click("#guardar-pdf")
+    assert pagina.evaluate("window.impresso")
+    return pagina.evaluate("document.getElementById('impressao').shadowRoot.querySelector('.rel').textContent")
+
+
+def test_pdf_tem_capa_seccoes_e_declaracao(pagina):
+    pedidos = []
+    pagina.on("request", lambda r: pedidos.append(r.url))
+    corrigir_exemplo(pagina)
+    titulo = pagina.title()
+    texto = imprimir(pagina)
+    assert pagina.title() == "hospital-ficticio_relatorio"
+    titulos = pagina.evaluate("[...document.getElementById('impressao').shadowRoot.querySelectorAll('section h2')].map(x => x.textContent)")
+    assert titulos == [f"{i} {s}" for i, s in enumerate(SECCOES, 1)]
+    assert "Não constitui uma certificação de anonimização, uma garantia de conformidade com o RGPD nem um parecer jurídico." in texto
+    assert lethe.__version__ in texto and re.search(r"LETHE-\d{8}-\d{4}-[0-9a-f]{8}", texto)
+    pdf = pagina.pdf(prefer_css_page_size=True)
+    assert pdf.startswith(b"%PDF") and 5 <= len(re.findall(rb"/Type\s*/Page\b(?!s)", pdf)) <= 14
+    pagina.evaluate("dispatchEvent(new Event('afterprint'))")
+    pagina.wait_for_selector("#impressao", state="detached")
+    assert pagina.title() == titulo and pagina.evaluate("document.adoptedStyleSheets.length") == 0
+    assert pedidos == []
+
+
+def test_na_impressao_so_sai_o_relatorio(pagina):
+    imprimir(pagina)
+    assert not pagina.is_visible("#impressao") and pagina.is_visible("main")
+    pagina.emulate_media(media="print")
+    assert pagina.is_visible("#impressao") and not pagina.is_visible("main")
+    pagina.emulate_media(media="screen")
+    pagina.keyboard.press("Shift")
+    assert pagina.locator("#impressao").count() == 0
+
+
+def test_pdf_em_ingles_leva_a_declaracao_pedida(pagina):
+    pagina.click("#idioma")
+    texto = imprimir(pagina)
+    assert ("This report documents the privacy risk assessment and tests performed on the analysed dataset. It does not constitute a certification "
+            "of anonymisation, a guarantee of GDPR compliance or a legal opinion.") in texto
+    for x in ("Resumo", "Registos", "undefined", "null", "NaN"):
+        assert x not in texto
+
+
+def test_pdf_e_html_nao_levam_valores_nem_html_do_ficheiro(pagina):
+    linhas = "".join(f"<b>{p[0]}</b>;{p[1]};{p[2]};{p[3]};{p[4]};{p[5]}\n" for p in PESSOAS)
+    carregar(pagina, "<img src=x onerror=alert(1)>;nif;nascimento;postal;sexo;diagnostico\n" + linhas)
+    pagina.click("#atacar")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    html = open(d.value.path(), encoding="utf-8").read()
+    texto = imprimir(pagina)
+    assert "<img src=x onerror" in texto and "<img" not in html
+    assert pagina.evaluate("document.getElementById('impressao').shadowRoot.querySelectorAll('img, b:not(.prova b)').length") == 0
+    for saida in (html, texto):
+        for p in PESSOAS:
+            for v in (p[0], p[1], p[2], p[3]):
+                assert v not in saida
+
+
+def test_relatorio_sem_falhas_de_acessibilidade(pagina, browser):  # noqa: F811
+    corrigir_exemplo(pagina)
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-relatorio")
+    rel = browser.new_page(viewport={"width": 375, "height": 800})
+    rel.set_content(open(d.value.path(), encoding="utf-8").read())
+    assert rel.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    rel.evaluate((DOCS.parent / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8"))
+    falhas = rel.evaluate("axe.run().then(r => r.violations.filter(v => v.impact !== 'minor').map(v => [v.id, v.impact, v.nodes.length, v.nodes[0].html]))")
+    rel.close()
+    assert falhas == []

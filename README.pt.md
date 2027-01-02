@@ -41,7 +41,8 @@ Com um ficheiro teu, o LETHE também:
 - **sugere a melhor correção**: a que resiste aos ataques testados com a menor perda de detalhe, poupando a coluna que mais te faz falta;
 - **mostra que colunas mais expõem as pessoas**;
 - **encontra dados pessoais no meio de texto em português**, como nomes, moradas, telefones e números de documento, e tapa-os;
-- **guarda um CSV corrigido e um relatório** para o DPO, com pseudónimos (HMAC) se quiseres.
+- **compara o antes e o depois**: o que foi feito ao ficheiro, o que mudou em cada ataque, o que ainda falha e o detalhe que se perdeu;
+- **guarda um CSV corrigido e um relatório em PDF ou HTML** para o DPO, com pseudónimos (HMAC) se quiseres. O relatório não certifica que os dados são anónimos.
 
 Se alguém tiver vários registos, o LETHE conta pessoas e não registos. E se não conseguir testar tudo, diz "Inconclusivo" em vez de "Resistiu". As regras estão no [`METODO.md`](METODO.md).
 

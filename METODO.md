@@ -130,6 +130,38 @@ No total, 192 de 205. Das 80 linhas sem dados pessoais, 2 tiveram um aviso errad
 
 **O que costuma escapar:** nomes fora da lista e sem apelido conhecido, alcunhas, iniciais, moradas sem tipo de via ou sem número, organizações conhecidas só pela marca, números com erros e texto noutras línguas. Uma descrição como "o único farmacêutico da aldeia" identifica alguém e não é detetada. Num texto com mais de 2000 caracteres, um dado cortado entre dois pedaços pode escapar.
 
+## Juntar valores raros
+
+Numa coluna de texto que ajuda a identificar, como a profissão, os valores de menos de 5 pessoas podem juntar-se em `[OUTROS]`. Perde-se menos do que retirar a coluna inteira.
+
+- Contam-se pessoas e não registos, sempre no ficheiro original e antes de se retirar alguém.
+- A outra lista é tratada da mesma maneira: o que não for comum no ficheiro passa também a `[OUTROS]`.
+- Se só uma pessoa tiver um valor raro, fica sozinha em `[OUTROS]` e continua única. O ataque apanha-a.
+- Juntar pessoas diferentes pode criar um grupo com o mesmo valor sensível. Por isso os três ataques correm sempre outra vez.
+
+O limite de 5 é uma escolha do LETHE. As classes são automáticas: não dá para definir categorias à mão, porque isso obrigava a mostrar os valores do ficheiro.
+
+## Antes e depois
+
+A comparação junta duas medições feitas com as mesmas regras: uma ao ficheiro original, outra ao ficheiro com as correções escolhidas. Não acrescenta nenhuma conta nova aos ataques.
+
+| Mudança | Quando |
+|---|---|
+| Desceu, subiu ou igual | o número de registos apanhados, comparado nos dois ficheiros |
+| Sem comparação | um dos dois lados não foi testado |
+
+Cada coluna sensível compara-se consigo própria. Como retirar registos também faz descer as contagens, cada número aparece com o total testado, e a parte "O que se perde" diz quantos registos ficaram.
+
+**O que não diz:** que o ficheiro corrigido é anónimo. Uma contagem mais baixa vale só para estes ataques, com estas colunas e esta lista. Quem tiver o original pode voltar a ligar os registos.
+
+**O que conta como "antes".** As colunas que identificam sozinhas ficam de fora dos dois lados, porque o LETHE parte do princípio de que são tratadas ao guardar.
+
+## Relatório
+
+O relatório sai em PDF ou em HTML, com o mesmo conteúdo. Só tem nomes de colunas e contagens, nunca valores do ficheiro. Os parágrafos do CEPD citados foram confirmados no original (versão 1.0, para consulta pública, adotada em 7 de julho de 2026) em 2 de janeiro de 2027: isolamento, 55 a 58; ligação, 60 a 63; inferência, 67.
+
+O PDF é criado pela janela de impressão do browser, sem bibliotecas. As páginas saem numeradas no Chrome e no Edge. O Firefox ainda não suporta essa numeração, e no Safari não foi testada.
+
 ## Limites dos ficheiros
 
 | Limite | Valor |

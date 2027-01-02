@@ -41,7 +41,8 @@ With your own file, LETHE also:
 - **suggests the best fix**: the one that withstands the attacks tested with the smallest loss of detail, favouring the column you need most;
 - **shows which columns expose people the most**;
 - **finds personal data inside free text in Portuguese**, such as names, addresses, phone numbers and document numbers, and covers it;
-- **saves a fixed CSV and a report** for a data protection officer, with pseudonyms (HMAC) if you want them.
+- **compares before and after**: what was done to the file, what changed in each attack, what still fails and the detail that was lost;
+- **saves a fixed CSV and a report as PDF or HTML** for a data protection officer, with pseudonyms (HMAC) if you want them. The report does not certify that the data is anonymous.
 
 If someone has several records, LETHE counts people, not records. And if it cannot test everything, it says "Inconclusive" instead of "Withstood". The rules are in [`METODO.md`](METODO.md), in Portuguese.
 

@@ -31,7 +31,12 @@
     const nomesQi = qis.map((c) => c.coluna);
     const sensiveis = colunas.filter((c) => c.papel === 'sensivel');
     const outras = colunas.filter((c) => c.papel === 'sensivel' || c.papel === 'outro').map((c) => c.coluna);
-    const config = Object.fromEntries(qis.map((c) => [c.coluna, { tipo: c.tipo, nivel: c.nivel }]));
+    // Registos sem identificador contam como uma só pessoa: assim nunca fingem ser várias.
+    const pessoas = pessoa === null ? null : linhas.map((l) => G.normalizarTexto(l[pessoa]) || VAZIO);
+    // O que é raro decide-se no ficheiro inteiro, e vale igual para a outra lista.
+    const comuns = Object.fromEntries(qis.filter((c) => c.nivel === 'raros')
+      .map((c) => [c.coluna, G.valoresComuns(linhas, c.coluna, pessoas ? (_l, i) => pessoas[i] : undefined)]));
+    const config = Object.fromEntries(qis.map((c) => [c.coluna, { tipo: c.tipo, nivel: c.nivel, comuns: comuns[c.coluna] }]));
 
     // As linhas de trabalho guardam a posição original num índice à parte, para um
     // cabeçalho do ficheiro nunca chocar com um campo nosso.
@@ -44,8 +49,6 @@
       for (const c of outras) nova[c] = G.normalizarTexto(l[c]) || VAZIO;
       return [l, nova];
     }));
-    // Registos sem identificador contam como uma só pessoa: assim nunca fingem ser várias.
-    const pessoas = pessoa === null ? null : linhas.map((l) => G.normalizarTexto(l[pessoa]) || VAZIO);
     const quem = pessoas ? (l) => pessoas[posicao.get(l)] : undefined;
     const isolarComTudo = (ls) => A.isolar(ls.map((l) => comTudo.get(l)), [...nomesQi, ...outras], quem && ((_l, i) => quem(ls[i])));
     const ilegivel = (l) => nomesQi.some((c) => l[c] === null);
@@ -97,14 +100,15 @@
     }
     return {
       mantidos: a.map((l) => posicao.get(l)),
-      isolar, isolarTodas, ligar, inferir, inferencias, porTestar, sequencia,
+      isolar, isolarTodas, ligar, inferir, inferencias, porTestar, sequencia, comuns,
       pessoas: pessoas ? new Set(a.map((l) => quem(l))).size : null,
       estadoIsolar: isolarTodas.estado === A.CONSEGUIDO ? A.CONSEGUIDO : isolar.estado,
       distintos: Object.fromEntries(nomesQi.map((c) => [c, new Set(a.map((l) => l[c])).size])),
     };
   }
 
-  function exportar(linhas, colunas, mantidos, pseudonimos) {
+  // `comuns` vem de analisar: diz que valores ficam quando se juntam os raros.
+  function exportar(linhas, colunas, mantidos, pseudonimos, comuns = {}) {
     const ficam = colunas.filter((c) => !(
       c.papel === 'retirar' || (c.papel === 'direto' && c.tratamento === 'retirar') || (c.papel === 'qi' && c.nivel === 'removida')
     ));
@@ -115,7 +119,9 @@
       if (c.papel === 'direto') return pseudonimos[c.coluna][i];
       const bruto = linhas[i][c.coluna];
       if (c.papel !== 'qi' || c.nivel === 'original') return bruto;
-      return G.generalizarValor(bruto, c.tipo, c.nivel) ?? '';
+      const novo = G.generalizarValor(bruto, c.tipo, c.nivel, comuns[c.coluna]) ?? '';
+      if (c.nivel !== 'raros' || !novo) return novo;
+      return comuns[c.coluna].has(novo) ? bruto : G.OUTROS;
     };
     return {
       headers: ficam.map((c) => c.coluna),

@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  const VERSAO = '0.6.0';
+  const VERSAO = '0.7.0';
   const { criar } = global.LetheDom;
   const Painel = global.LethePainelUi;
   const Comparar = global.LetheCompararUi;
@@ -237,7 +237,7 @@
         tabela([t('p_ataque'), t('resultado'), t('p_medido'), t('p_fazer')], ATAQUES.map((a) => [
           t(`${a}_nome`), selo(t, r.estados[a]), Painel.medida(t, r, a), Painel.acao(t, r.acoes.find((x) => x.ataque === a))])), nota(t('p_nota'))],
       ['rel_s_metodo', p(t('rel_metodo_entrada')), tabela([t('p_ataque'), t('rel_como'), t('rel_criterio')], ATAQUES.map((a) => [t(`${a}_nome`), t(`metodo_${a}`), t(`rel_par_${a}`)])),
-        tabela(null, [[t('rel_pessoa'), d.pessoa], [t('rel_regra'), t('rel_regra_texto')], [t('rel_metodo'), t('fonte')]]), nota(t('rel_metodo_mais'))],
+        tabela(null, [[t('rel_pessoa'), d.pessoa], [t('rel_regra'), t('rel_regra_texto')], ...(d.perfil ? [[t('perfil'), t('rel_perfil')(t(`perfil_${d.perfil}`))]] : []), [t('rel_metodo'), t('fonte')]]), nota(t('rel_metodo_mais'))],
       ['rel_s_isolar', ...seccaoAtaque(d, t, 'isolar')],
       ['rel_s_ligar', ...seccaoAtaque(d, t, 'ligar')],
       ['rel_s_inferir', ...seccaoAtaque(d, t, 'inferir')],
@@ -258,7 +258,8 @@
         nota(t('cmp_nota')),
       ] : [p(t('rel_sem_comparacao'))])],
       ['qual_titulo', p(t('qual_entrada')), d.qualidade.length ? tabela([t('c_coluna'), t('qual_problema'), t('p_registos')], d.qualidade) : p(t('qual_resumo')(0, 0))],
-      ['rel_s_limites', lista([...t('rel_leituras'), ...t('rel_limites_mais')]), tabela(null, [[t('rel_fora'), d.fora]])],
+      ['rel_s_limites', lista([...t('rel_leituras'), ...t('rel_limites_mais')]), tabela(null, [[t('rel_fora'), d.fora]]),
+        ...(d.perfil ? [criar('h3', '', t('rel_perfil_listas')(t(`perfil_${d.perfil}`))), lista(t(`perfil_${d.perfil}_listas`))] : [])],
       ['rel_s_final', p(Painel.frase(t, r), 'geral'), p(t(`rel_final_${r.geral}`)), aviso, criar('h3', '', t('rel_decisao')), decisao],
     ];
   }

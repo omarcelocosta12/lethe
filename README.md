@@ -35,6 +35,7 @@ The attacks follow the criteria in the [EDPB Guidelines 02/2026 on Anonymisation
 With your own file, LETHE also:
 
 - **suggests what each column is, and says why**: with high, medium or low confidence, and asks you to review the uncertain ones;
+- **gives tips for your sector**: healthcare, human resources, education or finance, without changing any result;
 - **lets you pick the Excel sheet**, and warns about empty columns, misaligned rows and duplicates;
 - **sums up the three attacks and says what to do next**, without an overall score that would mean nothing;
 - **flags possible data errors**, such as missing, invalid or outlying values, separately from the risk to people;
@@ -46,7 +47,7 @@ With your own file, LETHE also:
 
 If someone has several records, LETHE counts people, not records. And if it cannot test everything, it says "Inconclusive" instead of "Withstood". The rules are in [`METODO.md`](METODO.md), in Portuguese.
 
-The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block direct network requests from the scripts on these pages.
+The pages run in the browser and the command runs on your machine. No file is sent anywhere, and a security policy makes the browser block direct network requests from the scripts on these pages. [`SECURITY.md`](SECURITY.md) lists the protections, how they were tested and their limits.
 
 ## Command line
 

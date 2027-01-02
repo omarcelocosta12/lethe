@@ -161,6 +161,36 @@
     tabela.replaceChildren(thead, tbody);
   }
 
+  // Dicas da área escolhida. Os títulos das colunas são os únicos dados do ficheiro que aqui entram.
+  function desenharPerfil(caixa, t, perfil, lembretes) {
+    caixa.hidden = !perfil;
+    if (!perfil) return caixa.replaceChildren();
+    const lista = (itens) => {
+      const ul = criar('ul');
+      ul.append(...itens.map((x) => {
+        const li = criar('li');
+        li.append(x);
+        return li;
+      }));
+      return ul;
+    };
+    const partes = [];
+    if (lembretes.length) {
+      partes.push(criar('h3', '', t('perfil_rever')), lista(lembretes.map((l) => {
+        const a = criar('a', '', t(`perfil_lembrete_${l.papel}`)(l.coluna));
+        a.href = `#papel-${l.indice}`;
+        return a;
+      })));
+    }
+    for (const parte of ['identifica', 'sensivel', 'listas']) {
+      const div = criar('div');
+      div.append(criar('h3', '', t(`perfil_${parte}`)), lista(t(`perfil_${perfil}_${parte}`)));
+      partes.push(div);
+    }
+    caixa.replaceChildren(...partes, criar('p', 'nota', t('perfil_nota')));
+    return undefined;
+  }
+
   function desenharProprias(ul, t, proprias, aoRetirar) {
     ul.replaceChildren(...proprias.map((p, i) => {
       const li = criar('li', '', t('propria_opcao')(p.nome, t(`papel_${p.papel}`)));
@@ -175,6 +205,6 @@
 
   global.LetheImportarUi = {
     porRever, percentagem, factos, nomePapel, origem,
-    desenharFactos, desenharAvisos, desenharFolha, desenharEtapas, desenharResumo, desenharColunas, desenharProprias,
+    desenharFactos, desenharAvisos, desenharFolha, desenharEtapas, desenharResumo, desenharColunas, desenharPerfil, desenharProprias,
   };
 })(window);

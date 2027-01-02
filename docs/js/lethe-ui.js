@@ -14,8 +14,11 @@
   const { criar, escolha, tabelaComparacao } = window.LetheDom;
   const { ATAQUES } = window.LethePainel;
 
+  // Sem herança: uma coluna chamada "constructor" não pode parecer já ligada a outra.
+  const semNada = () => Object.create(null);
+
   const estado = {
-    idioma: 'pt', ficheiro: null, linhas: [], achados: [], exposicao: [], colunas: [], proprias: [], livro: null, origem: null, livroLista: null, origemLista: null, lista: null, mapa: {}, pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
+    idioma: 'pt', ficheiro: null, linhas: [], achados: [], exposicao: [], colunas: [], perfil: '', proprias: [], livro: null, origem: null, livroLista: null, origemLista: null, lista: null, mapa: semNada(), pessoa: null, minimo: 1, tirarUnicos: false, tirarIlegiveis: false, atacado: false, exemplo: true, mensagem: null, mensagemLista: null,
   };
 
   /** @type {(id: string) => any} os controlos têm tipos diferentes */
@@ -67,7 +70,7 @@
   const descrever = (f) => [t('ficheiro_ok')(f.nome, f.linhas.length, f.cabecalhos.length), f.livro?.folhas.length > 1 ? t('folha_lida')(f.livro.folhas[f.livro.indice].nome) : ''].join(' ').trim();
 
   function limparLista() {
-    Object.assign(estado, { lista: null, mapa: {}, mensagemLista: null, livroLista: null, origemLista: null });
+    Object.assign(estado, { lista: null, mapa: semNada(), mensagemLista: null, livroLista: null, origemLista: null });
     el('lista').value = '';
   }
 
@@ -96,7 +99,7 @@
   function usarLista(f) {
     estado.lista = f.erro ? null : f;
     estado.livroLista = f.livro || null;
-    estado.mapa = {};
+    estado.mapa = semNada();
     if (!f.erro) {
       // Só liga sozinho o que tem o mesmo nome; o resto é escolha de quem testa.
       for (const c of estado.colunas) if (f.cabecalhos.includes(c.coluna)) estado.mapa[c.coluna] = c.coluna;
@@ -185,6 +188,14 @@
       el('propria-papel')?.value || 'sensivel', () => {}));
   }
 
+  function desenharPerfil() {
+    el('perfil-campo').replaceChildren(escolha('perfil', '', [['', t('perfil_nenhum')], ...window.LethePerfis.NOMES.map((p) => [p, t(`perfil_${p}`)])],
+      estado.perfil, (v) => { estado.perfil = v; desenharDicas(); }));
+    desenharDicas();
+  }
+
+  const desenharDicas = () => Ui.desenharPerfil(el('perfil-ajuda'), t, estado.perfil, window.LethePerfis.lembretes(estado.perfil, estado.colunas));
+
   // O que muda quando se revê uma coluna, sem refazer a tabela nem os ataques.
   function desenharRevisao() {
     const { colunas, ficheiro } = estado;
@@ -197,6 +208,7 @@
     el('nao-revistas').hidden = !faltam.length;
     avisar('nao-revistas', faltam.length ? t('nao_revistas')(faltam.length, enumerar(faltam.map((c) => c.coluna || '-'))) : '');
     Ui.desenharResumo(el('resumo-colunas'), t, colunas);
+    desenharDicas();
     el('etapas').hidden = !ficheiro;
     if (!ficheiro) return;
     Ui.desenharEtapas(el('etapas'), t, [
@@ -477,6 +489,7 @@
     el('exemplo').hidden = estado.exemplo;
     el('lista').disabled = !el('legitimo').checked;
     desenharColunas();
+    desenharPerfil();
     desenharPessoa();
     atualizar();
   }
@@ -547,6 +560,7 @@
       fora: r.porTestar,
       pessoa: estado.pessoa === null ? t('rel_pessoa_registo') : t('rel_pessoa_coluna')(estado.pessoa || '-', o.pessoas),
       texto: textoNoRelatorio(),
+      perfil: estado.perfil,
     };
   }
 

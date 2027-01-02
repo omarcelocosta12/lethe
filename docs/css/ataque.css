@@ -169,3 +169,8 @@ tbody th { font-weight: 400; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* dentro de outro site só aparece o aviso (moldura.js) */
+.em-moldura body > :not(.moldura) { display: none !important; }
+.moldura { max-width: 36rem; margin: 3rem auto; padding-inline: 1.25rem; font-weight: 650; }
+.moldura a { display: block; margin-top: 1rem; }

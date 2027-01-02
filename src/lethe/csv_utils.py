@@ -108,7 +108,7 @@ def neutralizar_formula(valor: object) -> object:
 
     Números e telefones ficam como estão. É a mesma regra de docs/js/csv.js.
     """
-    if not isinstance(valor, str) or not re.match(r"[=+\-@\t\r]", valor) or re.fullmatch(r"[+-]?[\d\s.,]+", valor):
+    if not isinstance(valor, str) or not re.match(r"[=+\-@＝＋－＠\t\r\n]", valor) or re.fullmatch(r"[+-]?[\d\s.,]+", valor):
         return valor
     return f"'{valor}"
 

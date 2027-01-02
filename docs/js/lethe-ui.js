@@ -679,5 +679,7 @@
 
   if (new URLSearchParams(location.search).get('lang') === 'en') estado.idioma = 'en';
   desenhar();
-  usarExemplo();
+  // Numa ligação lenta, alguém pode ter escolhido um ficheiro antes de isto correr.
+  if (el('ficheiro').files[0]) abrirFicheiro(el('ficheiro').files[0]);
+  else usarExemplo();
 })();

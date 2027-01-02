@@ -3,6 +3,7 @@
 import functools
 import http.server
 import json
+import os
 import re
 import threading
 from pathlib import Path
@@ -12,6 +13,13 @@ import pytest
 sync_api = pytest.importorskip("playwright.sync_api")
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 VEREDITOS = ["#isolar .veredito", "#ligar .veredito", "#inferir .veredito"]
+
+
+# O Safari só passa pelas ligações e botões com Option+Tab, se não se mudar a preferência.
+MOTOR = os.environ.get("LETHE_BROWSER", "chromium")
+TAB = "Alt+Tab" if MOTOR == "webkit" else "Tab"
+# Aviso do próprio Firefox quando a automação corre tarefas longas. Não vem da página.
+DO_BROWSER = "The execution of microtasks on this page was reordered"
 
 
 class Silencioso(http.server.SimpleHTTPRequestHandler):
@@ -31,9 +39,13 @@ def endereco():
 @pytest.fixture(scope="module")
 def browser():
     with sync_api.sync_playwright() as p:
+        # LETHE_BROWSER=firefox ou webkit corre os mesmos testes noutro motor.
+        pedido = "LETHE_BROWSER" in os.environ
         try:
-            b = p.chromium.launch()
+            b = getattr(p, MOTOR).launch()
         except sync_api.Error as erro:
+            if pedido:
+                raise
             pytest.skip(f"sem browser: {erro}")
         yield b
         b.close()
@@ -44,7 +56,7 @@ def pagina(browser, endereco):
     pag = browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
     pag.set_default_timeout(3000)
     pag.erros = []
-    pag.on("console", lambda m: pag.erros.append(m.text) if m.type in ("error", "warning") else None)
+    pag.on("console", lambda m: pag.erros.append(m.text) if m.type in ("error", "warning") and DO_BROWSER not in m.text else None)
     pag.on("pageerror", lambda e: pag.erros.append(str(e)))
     pag.goto(endereco, wait_until="networkidle")
     yield pag
@@ -157,7 +169,7 @@ def test_sem_deslocamento_horizontal(pagina, largura):
 def test_percurso_so_com_teclado(pagina):
     def ate(id_):
         for _ in range(30):
-            pagina.keyboard.press("Tab")
+            pagina.keyboard.press(TAB)
             if pagina.evaluate("document.activeElement.id") == id_:
                 return
         pytest.fail(f"#{id_} não é alcançável com Tab")

@@ -1,13 +1,13 @@
 # Security
 
-What LETHE protects against, what it does not, and how each claim was checked. Last reviewed on 2 January 2027, for version 0.7.0.
+What LETHE protects against, what it does not, and how each claim was checked. Last reviewed on 2 January 2027, for version 0.8.0.
 
 ## Where your data goes
 
 - **Web pages.** The file is read in the browser's memory and disappears when you close or reload the page. Nothing is stored: no cookies, no local storage, no history, no analytics.
 - **Command line.** It reads the file you name and writes only the output file you name. It refuses to write over the original.
 
-Automated tests load files, run the attacks and save the results in Chromium, and fail if the page makes any network request along the way.
+Automated tests load files, run the attacks and save the results in Chromium, Firefox and WebKit, the engine behind Safari, and fail if the page makes any network request along the way.
 
 ## Protections in place
 
@@ -33,7 +33,8 @@ Automated tests load files, run the attacks and save the results in Chromium, an
 - **If the file has no header row**, its first record is read as column titles, and those do appear on screen and in the report.
 - **CSV files have no standard.** Opened with a different separator, a value can split into cells that were not checked for formulas.
 - **The fixed file is not proven anonymous.** See what LETHE does not prove in the [README](README.md).
-- **Tested in Chromium only.** Firefox and Safari have not been tested.
+- **Tested by automation.** The tests run Chromium, Firefox and WebKit. Safari itself, phones and screen readers have not been tested by hand.
+- **Test tools.** On 2 January 2027, two libraries used only by the tests had known flaws: Pillow (CVE-2026-137940, no fix listed) and docutils (CVE-2026-144963 and CVE-2026-144966, fixed in 0.23.1). We cannot update docutils yet, because pyCANON requires exactly 0.23. Neither library is part of the site or of the command line, and the tests do not give them outside files.
 
 ## Reporting a problem
 

@@ -8,28 +8,40 @@
 <meta name="color-scheme" content="light">
 <title>LETHE Red Team: tirar os nomes não chega</title>
 <meta name="description" content="Ataca um ficheiro de saúde fictício sem nomes, vê os nomes reaparecer e corrige o problema. Tudo corre no browser.">
+<link rel="canonical" href="https://omarcelocosta12.github.io/lethe/ataque.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:url" content="https://omarcelocosta12.github.io/lethe/ataque.html">
+<meta property="og:title" content="LETHE Red Team: tirar os nomes não chega">
+<meta property="og:description" content="Ataca um ficheiro de saúde fictício sem nomes, vê os nomes reaparecer e corrige o problema. Tudo corre no browser.">
+<meta property="og:image" content="https://omarcelocosta12.github.io/lethe/img/partilha-demo.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Demonstração do LETHE, com um ficheiro de saúde fictício sem nomes">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
+<link rel="preload" href="fontes/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/ataque.css">
 </head>
 <body>
 <header class="barra">
   <a href="index.html" class="marca">LETHE Red Team</a>
-  <button type="button" id="idioma" class="discreto"></button>
+  <button type="button" id="idioma" class="discreto">English</button>
 </header>
 
 <main>
   <section class="abertura">
     <div class="abertura-texto">
       <h1 data-t="titulo">Tirámos os nomes. Está anónimo?</h1>
-      <p class="entrada" data-t="entrada"></p>
-      <button type="button" id="atacar" class="principal"></button>
+      <p class="entrada" data-t="entrada">Um hospital fictício quer partilhar 500 registos e apagou os nomes. Ataca o ficheiro e vê o que ainda dá para descobrir.</p>
+      <button type="button" id="atacar" class="principal">Atacar o exemplo</button>
       <p id="resumo" class="resumo"></p>
       <p id="anuncio" class="so-leitor" role="status"></p>
     </div>
     <div class="folha">
-      <h2 id="t-ficheiro" data-t="ficheiro_titulo"></h2>
+      <h2 id="t-ficheiro" data-t="ficheiro_titulo">Registos do hospital</h2>
       <table class="ficheiro" id="ficheiro" aria-labelledby="t-ficheiro"></table>
-      <p class="nota" data-t="ficheiro_nota"></p>
+      <p class="nota" data-t="ficheiro_nota">Todos os dados são inventados. Mostramos 6 dos 500 registos, escolhidos entre os que o ataque consegue identificar.</p>
     </div>
   </section>
 
@@ -38,7 +50,7 @@
   <div id="resultados" hidden>
     <section class="ataque" id="isolar">
       <div class="ataque-texto">
-        <h2 data-t="isolar_titulo"></h2>
+        <h2 data-t="isolar_titulo">Isolar: há alguém único?</h2>
         <p class="veredito"></p>
         <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
         <p class="explica"></p>
@@ -46,13 +58,13 @@
       </div>
       <div class="prova">
         <div id="pontos" aria-hidden="true"></div>
-        <p class="legenda" data-t="pontos_legenda"></p>
+        <p class="legenda" data-t="pontos_legenda">Cada ponto é um registo. A amarelo, os que são únicos. Os vazios foram retirados.</p>
       </div>
     </section>
 
     <section class="ataque" id="ligar">
       <div class="ataque-texto">
-        <h2 data-t="ligar_titulo"></h2>
+        <h2 data-t="ligar_titulo">Ligar: outra lista devolve os nomes?</h2>
         <p class="veredito"></p>
         <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
         <p class="explica"></p>
@@ -63,7 +75,7 @@
 
     <section class="ataque" id="inferir">
       <div class="ataque-texto">
-        <h2 data-t="inferir_titulo"></h2>
+        <h2 data-t="inferir_titulo">Inferir: o grupo conta o segredo?</h2>
         <p class="veredito"></p>
         <p class="medida"><span class="valor"></span> <span class="unidade"></span></p>
         <p class="explica"></p>
@@ -73,24 +85,24 @@
     </section>
 
     <section class="corrigir" id="corrigir">
-      <h2 data-t="corrigir_titulo"></h2>
-      <p class="entrada" data-t="corrigir_entrada"></p>
+      <h2 data-t="corrigir_titulo">Agora corrige</h2>
+      <p class="entrada" data-t="corrigir_entrada">Torna os dados menos precisos e volta a atacar. Cada mudança protege as pessoas e tira detalhe a quem vai usar o ficheiro.</p>
       <div class="bancada">
         <div class="controlos">
-          <label for="c-nascimento" data-t="col_nascimento"></label>
+          <label for="c-nascimento" data-t="col_nascimento">Data de nascimento</label>
           <select id="c-nascimento"></select>
-          <label for="c-postal" data-t="col_codigo_postal"></label>
+          <label for="c-postal" data-t="col_codigo_postal">Código postal</label>
           <select id="c-postal"></select>
-          <label for="c-sexo" data-t="col_sexo"></label>
+          <label for="c-sexo" data-t="col_sexo">Sexo</label>
           <select id="c-sexo"></select>
-          <label for="c-minimo" data-t="minimo"></label>
+          <label for="c-minimo" data-t="minimo">Retirar grupos com menos de</label>
           <div class="deslizar">
             <input type="range" id="c-minimo" min="1" max="20" step="1" value="1">
             <output id="v-minimo" for="c-minimo"></output>
           </div>
           <div class="botoes">
-            <button type="button" id="recomendada" class="principal"></button>
-            <button type="button" id="repor" class="secundario"></button>
+            <button type="button" id="recomendada" class="principal">Aplicar correção recomendada</button>
+            <button type="button" id="repor" class="secundario">Repor o original</button>
           </div>
         </div>
         <div class="efeitos">
@@ -98,21 +110,21 @@
           <table id="utilidade"></table>
         </div>
       </div>
-      <h3 id="t-corrigido" data-t="ficheiro_depois"></h3>
+      <h3 id="t-corrigido" data-t="ficheiro_depois">Como fica o ficheiro</h3>
       <table class="ficheiro" id="ficheiro-corrigido" aria-labelledby="t-corrigido"></table>
     </section>
 
     <section class="limites">
-      <h2 data-t="limites_titulo"></h2>
+      <h2 data-t="limites_titulo">O que isto não prova</h2>
       <ul id="limites"></ul>
-      <p class="fonte"><span data-t="fonte"></span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao"></a></p>
+      <p class="fonte"><span data-t="fonte">Os três ataques seguem os critérios do CEPD, Guidelines 02/2026, versão 1.0 (rascunho), 7 de julho de 2026.</span> <a href="https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202602_anonymisation_v1_en_0.pdf" data-t="fonte_ligacao">Ler as orientações (PDF, em inglês)</a></p>
     </section>
   </div>
 </main>
 
 <footer class="rodape">
-  <p data-t="rodape"></p>
-  <p><a href="index.html" data-t="rodape_lethe"></a></p>
+  <p data-t="rodape">Código aberto. Tudo corre no teu browser e nada é enviado.</p>
+  <p><a href="index.html" data-t="rodape_lethe">Usar o LETHE com um ficheiro teu</a></p>
 </footer>
 
 <script src="js/moldura.js"></script>

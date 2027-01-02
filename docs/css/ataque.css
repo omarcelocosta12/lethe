@@ -174,3 +174,6 @@ tbody th { font-weight: 400; }
 .em-moldura body > :not(.moldura) { display: none !important; }
 .moldura { max-width: 36rem; margin: 3rem auto; padding-inline: 1.25rem; font-weight: 650; }
 .moldura a { display: block; margin-top: 1rem; }
+
+/* O rodapé espera fora do ecrã: assim não salta quando os resultados aparecem. */
+main { min-height: 100vh; }

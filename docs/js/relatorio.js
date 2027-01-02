@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  const VERSAO = '0.7.0';
+  const VERSAO = '0.8.0';
   const { criar } = global.LetheDom;
   const Painel = global.LethePainelUi;
   const Comparar = global.LetheCompararUi;

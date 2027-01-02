@@ -17,6 +17,8 @@ Cálculos em `docs/js/`, sem DOM: `generalizar.js` (níveis), `ataques.js` (isol
 pip install -e ".[dev]" playwright && playwright install chromium
 python -m pytest -q
 npm ci && npm run check              # ESLint, tipos e testes de JavaScript
+LETHE_BROWSER=firefox python -m pytest -q tests/test_pagina.py tests/test_pagina_lethe.py tests/test_seguranca.py   # ou webkit
+node scripts/textos-html.js          # depois de mudar textos: volta a escrever o português no HTML
 python scripts/gerar_exemplo.py      # refaz docs/exemplo
 python -m http.server -d docs 8000   # ver as páginas
 node scripts/arx/comparar.js JAVA LIBARX_JAR   # comparar com o ARX, ver METODO.md
@@ -47,12 +49,13 @@ ESLint e TypeScript só servem para desenvolver: o site continua sem build nem d
 - Nada sai do browser. A CSP tem `connect-src 'none'` e não admite scripts nem estilos no HTML. Sem bibliotecas externas nem passo de compilação.
 - Generalizar sempre os dois ficheiros antes de ligar. Só um daria uma falsa proteção.
 - A inferência compara com o ficheiro antes de se retirarem linhas (`referencia`). Sem isso, um ficheiro reduzido a um só diagnóstico parecia seguro.
+- O HTML já traz os textos em português, para a página se ler antes dos scripts. Um teste falha se ficarem diferentes dos de `textos*.js`.
 - Textos: as duas línguas têm as mesmas chaves. Dados entram com `textContent`.
 - Os números do README são confirmados por um teste em `exemplo.test.js`.
 
 ## Estado em 02/01/2027
 
-Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0). Resumo, recomendações por ataque e qualidade dos dados (versão 0.4.0). Nomes, moradas, documentos e organizações em texto português, com acertos medidos (versão 0.5.0). Comparação antes e depois, junção de valores raros e relatório em PDF (versão 0.6.0). Perfis por área e reforço da segurança (versão 0.7.0).
+Feito: demo, página para ficheiros próprios, correção sugerida, relatório para o DPO, testes automáticos, README nas duas línguas, contagens do exemplo comparadas com o ARX (`METODO.md`), contagem por pessoa, resultado inconclusivo e valores próximos (versão 0.2.0). Importação em quatro etapas, com escolha da folha, limites, motivos e confiança (versão 0.3.0). Resumo, recomendações por ataque e qualidade dos dados (versão 0.4.0). Nomes, moradas, documentos e organizações em texto português, com acertos medidos (versão 0.5.0). Comparação antes e depois, junção de valores raros e relatório em PDF (versão 0.6.0). Perfis por área e reforço da segurança (versão 0.7.0). Testes em Firefox e WebKit, abertura mais rápida e imagem de partilha (versão 0.8.0).
 
 O repositório é público e a demo está em https://omarcelocosta12.github.io/lethe/ataque.html. Um push para `main` publica a pasta `docs/`. O workflow só publica depois de os testes passarem.
 

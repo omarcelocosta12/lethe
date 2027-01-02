@@ -66,7 +66,7 @@ The second command reports k-anonymity of 4, which looks fine, and l-diversity o
 - k-anonymity and l-diversity in JavaScript match [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) on 50 random datasets.
 - Counting by person and detecting close values are checked by brute force, in Python, on another 60.
 - On the example, the single-out counts, k and l match [ARX](https://github.com/arx-deidentifier/arx) in all 64 cases compared. [`METODO.md`](METODO.md), in Portuguese, has the results, what ARX does not confirm and how to repeat it.
-- Both pages are tested in a real browser, including that they make no network requests once loaded.
+- Both pages are tested in Chromium, Firefox and WebKit, the engine behind Safari, including that they make no network requests once loaded.
 - A brute-force test checks that, on the example, none of the fixes LETHE can make loses less detail than the one it suggests and still withstands the attacks. This covers LETHE's suggestion, not the fix chosen by hand for the demo.
 - The CSV you download is counted again with pandas and has to match what the page said.
 - A test checks the figures above: if the code changes and they do not, it fails.

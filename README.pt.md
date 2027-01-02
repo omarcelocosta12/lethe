@@ -66,7 +66,7 @@ O segundo comando dá um k-anonimato de 4, que parece aceitável, e uma l-divers
 - O k-anonimato e a l-diversidade em JavaScript dão os mesmos valores que o [pyCANON](https://github.com/IFCA-Advanced-Computing/pyCANON) em 50 conjuntos de dados aleatórios.
 - A contagem por pessoa e a deteção de valores próximos são confirmadas por força bruta, em Python, noutros 60.
 - No exemplo, as contagens de isolamento, k e l coincidem com as do [ARX](https://github.com/arx-deidentifier/arx) nos 64 casos comparados. O [`METODO.md`](METODO.md) mostra os resultados, o que o ARX não confirma e como repetir.
-- As duas páginas são testadas num browser real, incluindo que não fazem pedidos de rede depois de carregar.
+- As duas páginas são testadas em Chromium, Firefox e WebKit, o motor do Safari, incluindo que não fazem pedidos de rede depois de carregar.
 - Um teste de força bruta confirma que, no exemplo, nenhuma das correções que o LETHE sabe fazer perde menos detalhe do que a sugerida e resiste aos ataques. Isto vale para a sugestão do LETHE, não para a correção escolhida à mão na demo.
 - O CSV descarregado é contado outra vez com o pandas e tem de bater certo com o que a página disse.
 - Os números acima são verificados por um teste: se o código mudar e eles não, o teste falha.

@@ -156,10 +156,11 @@
   }
 
   // Um valor que comece por = + - @ pode ser executado como fórmula ao abrir no Excel.
+  // O mesmo para os sinais de largura inteira, que há versões que também aceitam.
   // Números e telefones ficam como estão.
   function neutralizarFormula(valor) {
     const texto = valor == null ? '' : String(valor);
-    if (!/^[=+\-@\t\r]/.test(texto) || /^[+-]?[\d\s.,]+$/.test(texto)) return texto;
+    if (!/^[=+\-@＝＋－＠\t\r\n]/.test(texto) || /^[+-]?[\d\s.,]+$/.test(texto)) return texto;
     return `'${texto}`;
   }
 

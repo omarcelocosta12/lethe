@@ -848,3 +848,56 @@ def test_relatorio_sem_falhas_de_acessibilidade(pagina, browser):  # noqa: F811
     falhas = rel.evaluate("axe.run().then(r => r.violations.filter(v => v.impact !== 'minor').map(v => [v.id, v.impact, v.nodes.length, v.nodes[0].html]))")
     rel.close()
     assert falhas == []
+
+
+ESCOLA = "turma;sexo;nota\n" + "".join(f"{'ABC'[i % 3]};{'FM'[i % 2]};{10 + i % 7}\n" for i in range(30))
+
+
+def numeros(pag):
+    return pag.evaluate("() => ['painel', 'isolar', 'ligar', 'inferir', 'comparacao', 'utilidade', 'resumo-colunas'].map((i) => document.getElementById(i).innerText)")
+
+
+def test_mudar_de_area_nao_muda_nenhum_numero_nem_classificacao(pagina):
+    carregar(pagina, ESCOLA)
+    pagina.click("#atacar")
+    papeis = "() => [...document.querySelectorAll('.papel')].map((s) => s.value)"
+    antes, classes = numeros(pagina), pagina.evaluate(papeis)
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    csv_antes = open(d.value.path(), encoding="utf-8-sig").read()
+    for area in ("saude", "rh", "educacao", "financas", ""):
+        pagina.select_option("#perfil", area)
+        assert pagina.is_visible("#perfil-ajuda") == bool(area)
+        assert numeros(pagina) == antes and pagina.evaluate(papeis) == classes
+    pagina.select_option("#perfil", "educacao")
+    with pagina.expect_download() as d:
+        pagina.click("#guardar-csv")
+    assert open(d.value.path(), encoding="utf-8-sig").read() == csv_antes
+
+
+def test_dicas_da_area_saem_quando_a_coluna_e_revista(pagina):
+    carregar(pagina, ESCOLA)
+    pagina.select_option("#perfil", "educacao")
+    lembretes = pagina.locator("#perfil-ajuda > ul a")
+    assert lembretes.count() == 2 and "turma" in lembretes.nth(0).inner_text()
+    lembretes.nth(0).click()
+    assert pagina.evaluate("() => location.hash") == "#papel-0"
+    pagina.select_option("#papel-0", "qi")
+    assert lembretes.count() == 1
+    pagina.select_option("#papel-2", "sensivel")
+    assert lembretes.count() == 0
+
+
+def test_relatorio_diz_a_area_e_que_nao_mudou_contas(pagina):
+    def relatorio():
+        with pagina.expect_download() as d:
+            pagina.click("#guardar-relatorio")
+        return open(d.value.path(), encoding="utf-8").read()
+
+    assert "Recursos humanos" not in relatorio()
+    pagina.select_option("#perfil", "rh")
+    texto = relatorio()
+    assert "Recursos humanos. Só deu dicas" in texto and "Não mudou nenhuma conta" in texto
+    pagina.click("#idioma")
+    assert pagina.input_value("#perfil") == "rh"
+    assert "Human resources. It only gave tips" in relatorio()

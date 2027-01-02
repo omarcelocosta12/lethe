@@ -80,6 +80,7 @@ test('as linhas retiradas são as dos grupos pequenos', () => {
 });
 
 test('fórmulas no CSV ficam sem efeito, números e telefones não mudam', () => {
+  for (const v of ['＝1+1', '＋cmd', '－x', '＠SUM(A1)', '\n=1']) assert.equal(C.neutralizarFormula(v), `'${v}`);
   for (const v of ['=1+1', '+cmd', '-x', '@SUM(A1)', '\t=1']) assert.equal(C.neutralizarFormula(v), `'${v}`);
   for (const v of ['-5', '+351 912 345 678', '-1,5', 'a=b', '']) assert.equal(C.neutralizarFormula(v), v);
 });

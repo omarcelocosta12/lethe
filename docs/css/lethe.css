@@ -143,3 +143,17 @@ summary { font-weight: 650; cursor: pointer; padding-block: .6rem; width: fit-co
   #comparar td { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem; }
   #comparar td::before { content: attr(data-rotulo); color: var(--tinta-suave); }
 }
+
+/* dicas da área dos dados */
+#perfil-ajuda { display: grid; gap: 1.5rem 2.5rem; margin-top: 1.5rem; }
+#perfil-ajuda[hidden] { display: none; }
+#perfil-ajuda h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+#perfil-ajuda > ul { margin-top: -1rem; }
+#perfil-ajuda ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+#perfil-ajuda div ul { margin-top: .4rem; }
+#perfil-ajuda a { scroll-margin-top: 1rem; }
+#perfil-ajuda > ul li + li { margin-top: .6rem; }
+#perfil-ajuda .nota { margin: 0; max-width: 46rem; }
+#perfil-ajuda > h3, #perfil-ajuda > ul, #perfil-ajuda > .nota { grid-column: 1 / -1; }
+.colunas select { scroll-margin-top: 5rem; }
+@media (min-width: 52rem) { #perfil-ajuda { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

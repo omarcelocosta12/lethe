@@ -214,5 +214,5 @@
     return melhor ? melhor.coluna : null;
   }
 
-  global.LetheClassificar = { classificar, sugerirPessoa };
+  global.LetheClassificar = { classificar, sugerirPessoa, palavrasDe };
 })(typeof window !== 'undefined' ? window : globalThis);

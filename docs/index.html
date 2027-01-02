@@ -2,7 +2,8 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types lethe-xml">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>LETHE: testa um ficheiro teu</title>
@@ -49,6 +50,11 @@
       <h2 data-t="classificar_titulo"></h2>
       <p class="entrada" data-t="classificar_entrada"></p>
       <dl id="resumo-colunas" class="factos contas"></dl>
+      <div class="importante">
+        <label for="perfil" data-t="perfil"></label>
+        <div id="perfil-campo"></div>
+      </div>
+      <div id="perfil-ajuda" hidden></div>
     </section>
 
     <section class="corrigir" id="confirmar">
@@ -185,12 +191,14 @@
   <p><a href="ataque.html" data-t="rodape_demo"></a></p>
 </footer>
 
+<script src="js/moldura.js"></script>
 <script src="js/csv.js"></script>
 <script src="js/validators.js"></script>
 <script src="js/crypto.js"></script>
 <script src="js/generalizar.js"></script>
 <script src="js/ataques.js"></script>
 <script src="js/classificar.js"></script>
+<script src="js/perfis.js"></script>
 <script src="js/analise.js"></script>
 <script src="js/painel.js"></script>
 <script src="js/qualidade.js"></script>

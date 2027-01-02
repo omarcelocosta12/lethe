@@ -35,6 +35,7 @@ Os três ataques seguem os critérios das [Guidelines 02/2026 do CEPD sobre anon
 Com um ficheiro teu, o LETHE também:
 
 - **sugere o que é cada coluna e diz porquê**: com confiança alta, média ou baixa, e pede-te que revejas as incertas;
+- **dá dicas para a tua área**: saúde, recursos humanos, educação ou finanças, sem mudar nenhum resultado;
 - **deixa-te escolher a folha do Excel** e avisa de colunas vazias, linhas desalinhadas e repetições;
 - **resume os três ataques e diz o que fazer a seguir**, sem uma nota global que não queria dizer nada;
 - **avisa de possíveis erros nos dados**, como valores em falta, inválidos ou muito afastados, à parte do risco para as pessoas;
@@ -46,7 +47,7 @@ Com um ficheiro teu, o LETHE também:
 
 Se alguém tiver vários registos, o LETHE conta pessoas e não registos. E se não conseguir testar tudo, diz "Inconclusivo" em vez de "Resistiu". As regras estão no [`METODO.md`](METODO.md).
 
-As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser bloquear pedidos de rede diretos feitos pelos scripts destas páginas.
+As páginas correm no browser e o comando corre no teu computador. Nenhum ficheiro é enviado, e uma política de segurança faz o browser bloquear pedidos de rede diretos feitos pelos scripts destas páginas. O [`SECURITY.md`](SECURITY.md), em inglês, diz que proteções há, como foram testadas e que limites têm.
 
 ## Linha de comandos
 

@@ -59,6 +59,14 @@ A classificação é uma sugestão. Conta o que ficar escolhido na página, e os
 
 **O que a classificação não vê:** títulos noutras línguas, abreviaturas internas, termos sensíveis fora da lista e, em ficheiros grandes, o que só apareça depois dos primeiros valores preenchidos de cada coluna: 500 para reconhecer NIF, emails, telefones, IBAN, datas e números, e 2000 para o resto. A taxa de acerto ainda não foi medida em ficheiros reais.
 
+## Perfis por área
+
+Quem testa pode dizer que os dados são de saúde, recursos humanos, educação ou finanças. Isso só dá dicas: o que costuma identificar, o que costuma ser sensível, quem pode ter outra lista e que colunas convém rever.
+
+O perfil **não muda nada nas contas**: não classifica colunas, não altera limites e não entra nos ataques. Um teste troca de perfil e confirma que os resultados, as classificações e o CSV guardado ficam iguais. O relatório diz que área foi escolhida.
+
+As dicas são escolhas do LETHE, feitas a partir de casos comuns em cada área. Não são uma lista completa nem aconselhamento jurídico.
+
 ## Como se lê o resumo
 
 O resumo não acrescenta medições: junta o que os três ataques mediram. **Não há uma nota global**, porque somar ataques diferentes daria um número sem significado definido.
@@ -171,10 +179,13 @@ O PDF é criado pela janela de impressão do browser, sem bibliotecas. As págin
 | Registos | 300 000 |
 | Colunas | 1000 |
 | Células | 4 milhões |
+| Elementos no XML de um Excel | 24,6 milhões |
 
 Acima disto o ficheiro é recusado, com o motivo. Num computador portátil, em Chromium, um ficheiro de 300 000 registos e 13 colunas leu-se em 1,4 segundos em CSV e em 10 segundos em Excel. Durante esse tempo a página não responde.
 
 De um Excel leem-se só os valores de uma folha. As fórmulas não são calculadas: conta o último resultado que o Excel guardou. As macros de um `.xlsm` não são lidas nem executadas. Um ficheiro com `DOCTYPE` no XML é recusado. Ficheiros com palavra-passe e `.xls` antigos não são suportados.
+
+O limite de elementos existe porque um Excel de 190 KB, feito de propósito, podia prender a página sem fim. As proteções e os limites de segurança estão em [`SECURITY.md`](SECURITY.md), em inglês.
 
 ## Comparação com o ARX
 

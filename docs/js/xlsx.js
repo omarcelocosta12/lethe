@@ -6,6 +6,12 @@
 
   const MAXIMO = 200 * 1024 * 1024; // um zip pequeno pode esconder um ficheiro gigante
   const Csv = global.LetheCsv;
+  // Um XML vazio comprime-se mil vezes: 190 KB podem dar 48 milhões de elementos e prender o
+  // browser. 4 milhões de células, com texto dentro da célula, são 6 marcas cada.
+  const MARCAS = 6 * Csv.LIMITES.celulas + 2 * Csv.LIMITES.registos;
+  // A página só aceita texto transformado em documento por aqui (Trusted Types, na CSP).
+  // O resultado é XML para ler e nunca entra na página.
+  const politica = /** @type {any} */ (global).trustedTypes?.createPolicy('lethe-xml', { createHTML: (x) => x });
 
   function entradas(vista) {
     let fim = -1;
@@ -55,7 +61,9 @@
   function xml(texto) {
     // Um Excel nunca traz DOCTYPE. Quem o traz pode querer encher a memória com entidades.
     if (/<!DOCTYPE/i.test(texto)) throw new Error('DOCTYPE não permitido');
-    const d = new DOMParser().parseFromString(texto, 'application/xml');
+    let marcas = 0;
+    for (let i = texto.indexOf('<'); i >= 0; i = texto.indexOf('<', i + 1)) if (++marcas > MARCAS) throw Csv.erroGrande('celulas');
+    const d = new DOMParser().parseFromString(politica ? politica.createHTML(texto) : texto, 'application/xml');
     if (d.getElementsByTagName('parsererror').length) throw new Error('XML inválido');
     return d;
   }
@@ -85,9 +93,12 @@
     return new Date(Date.UTC(1899, 11, 30) + dias * 86400000).toISOString().slice(0, 10);
   }
 
-  function posicao(ref) {
+  // Sem letras não há coluna: fica a posição que a célula ocupa na linha.
+  function posicao(ref, i) {
+    const letras = /^[A-Z]{1,3}(?=\d*$)/.exec(String(ref || '').toUpperCase());
+    if (!letras) return i;
     let n = 0;
-    for (const c of ref.replace(/\d+$/, '')) n = n * 26 + c.charCodeAt(0) - 64;
+    for (const c of letras[0]) n = n * 26 + c.charCodeAt(0) - 64;
     return n - 1;
   }
 
@@ -115,6 +126,7 @@
 
     const linhas = todos(folha, 'row');
     if (linhas.length > Csv.LIMITES.registos + 1) throw Csv.erroGrande('registos');
+    let largura = 0;
     const matriz = linhas.map((linha) => {
       const r = [];
       todos(linha, 'c').forEach((c, i) => {
@@ -130,12 +142,15 @@
           if (valor !== '' && eData[Number(c.getAttribute('s') || 0)]) valor = data(Number(valor), desde1904);
           else if (/e/i.test(valor)) valor = String(Number(valor));
         }
-        const coluna = ref ? posicao(ref) : i;
+        const coluna = posicao(ref, i);
         // Células vazias só com formatação podem ir até à última coluna da folha.
         if (valor === '') return;
         if (coluna >= Csv.LIMITES.colunas) throw Csv.erroGrande('colunas');
         r[coluna] = valor;
       });
+      // Conta-se já aqui: a tabela tem em todas as linhas a largura da maior.
+      largura = Math.max(largura, r.length);
+      if (largura * (linhas.length - 1) > Csv.LIMITES.celulas) throw Csv.erroGrande('celulas');
       return Array.from(r, (x) => x ?? '');
     }).filter((l) => l.some((x) => x.trim() !== ''));
     return { matriz, indice: escolhida, folhas: folhas.map((f) => ({ nome: f.getAttribute('name'), oculta: oculta(f) })) };
